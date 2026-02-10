@@ -2,9 +2,9 @@ import React from 'react';
 import { View, TouchableOpacity, StyleSheet } from 'react-native';
 import { createBottomTabNavigator } from '@react-navigation/bottom-tabs';
 import { House, ChartPie, Plus } from 'phosphor-react-native';
-import HomeScreen from '../screens/Main/HomeScreen';
-import AddExpenseScreen from '../screens/Main/AddExpenseScreen';
-import StatisticsScreen from '../screens/Main/StatisticsScreen';
+import HomeScreen from '../screens/Main/Home';
+import AddExpenseScreen from '../screens/Main/AddExpense';
+import StatisticsScreen from '../screens/Main/Statistics';
 
 const Tab = createBottomTabNavigator();
 

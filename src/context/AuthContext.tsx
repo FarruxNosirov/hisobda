@@ -4,7 +4,10 @@ import React, {
   useState,
   useCallback,
   useEffect,
+  useRef,
 } from 'react';
+import auth, { FirebaseAuthTypes } from '@react-native-firebase/auth';
+import firestore from '@react-native-firebase/firestore';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 
 const AUTH_STORAGE_KEY = '@hisobda/auth';
@@ -20,6 +23,8 @@ interface AuthContextType {
   phone: string;
   setPhone: (phone: string) => void;
   setNeedsRegistration: (value: boolean) => void;
+  setConfirmationResult: (result: FirebaseAuthTypes.ConfirmationResult | null) => void;
+  confirmCode: (code: string) => Promise<void>;
   login: () => void;
   logout: () => void;
   completeRegistration: () => void;
@@ -27,22 +32,6 @@ interface AuthContextType {
 }
 
 const AuthContext = createContext<AuthContextType | null>(null);
-
-const loadAuthState = async (): Promise<AuthState> => {
-  try {
-    const raw = await AsyncStorage.getItem(AUTH_STORAGE_KEY);
-    if (raw) {
-      const data = JSON.parse(raw) as AuthState;
-      return {
-        isLoggedIn: Boolean(data?.isLoggedIn),
-        phone: typeof data?.phone === 'string' ? data.phone : '',
-      };
-    }
-  } catch {
-    // ignore
-  }
-  return { isLoggedIn: false, phone: '' };
-};
 
 const saveAuthState = async (state: AuthState) => {
   try {
@@ -67,17 +56,51 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({
   const [needsRegistration, setNeedsRegistration] = useState(false);
   const [phone, setPhoneState] = useState('');
   const [isLoadingAuth, setIsLoadingAuth] = useState(true);
+  const confirmationResultRef = useRef<FirebaseAuthTypes.ConfirmationResult | null>(null);
 
   useEffect(() => {
-    loadAuthState().then(({ isLoggedIn: saved, phone: savedPhone }) => {
-      setIsLoggedIn(saved);
-      setPhoneState(savedPhone);
+    const unsub = auth().onAuthStateChanged(async user => {
+      setIsLoggedIn(!!user);
+      setPhoneState(user?.phoneNumber ?? '');
+      if (user?.phoneNumber) {
+        saveAuthState({ isLoggedIn: true, phone: user.phoneNumber });
+        // Firestore'da profil bor-yo'qligini tekshirish
+        if (user.uid) {
+          try {
+            const userDoc = await firestore().collection('users').doc(user.uid).get();
+            setNeedsRegistration(!userDoc.exists);
+          } catch (err) {
+            console.warn('[Hisobda] Profil tekshirishda xato:', err);
+            setNeedsRegistration(true);
+          }
+        }
+      } else {
+        clearAuthState();
+        setNeedsRegistration(false);
+      }
       setIsLoadingAuth(false);
     });
+    return () => unsub();
   }, []);
 
   const setPhone = useCallback((value: string) => {
     setPhoneState(value);
+  }, []);
+
+  const setConfirmationResult = useCallback(
+    (result: FirebaseAuthTypes.ConfirmationResult | null) => {
+      confirmationResultRef.current = result;
+    },
+    [],
+  );
+
+  const confirmCode = useCallback(async (code: string) => {
+    const result = confirmationResultRef.current;
+    if (!result) {
+      throw new Error('Kod yuborilmagan. Iltimos, avval "Kod yuborish"ni bosing.');
+    }
+    await result.confirm(code);
+    confirmationResultRef.current = null;
   }, []);
 
   const login = useCallback(() => {
@@ -88,10 +111,16 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({
     });
   }, []);
 
-  const logout = useCallback(() => {
+  const logout = useCallback(async () => {
+    try {
+      await auth().signOut();
+    } catch {
+      // ignore
+    }
     setIsLoggedIn(false);
     setNeedsRegistration(false);
     setPhoneState('');
+    confirmationResultRef.current = null;
     clearAuthState();
   }, []);
 
@@ -112,6 +141,8 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({
         phone,
         setPhone,
         setNeedsRegistration,
+        setConfirmationResult,
+        confirmCode,
         login,
         logout,
         completeRegistration,

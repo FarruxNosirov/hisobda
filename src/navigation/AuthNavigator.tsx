@@ -12,9 +12,14 @@ export type AuthStackParamList = {
 
 const Stack = createNativeStackNavigator<AuthStackParamList>();
 
-const AuthNavigator: React.FC = () => {
+interface AuthNavigatorProps {
+  initialRouteName?: keyof AuthStackParamList;
+}
+
+const AuthNavigator = ({ initialRouteName = 'Login' }: AuthNavigatorProps) => {
   return (
     <Stack.Navigator
+      initialRouteName={initialRouteName}
       screenOptions={{
         headerShown: false,
         animation: 'slide_from_right',

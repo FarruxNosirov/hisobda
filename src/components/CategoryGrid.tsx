@@ -1,13 +1,7 @@
 import React from 'react';
 import { StyleSheet, ScrollView } from 'react-native';
 import CategoryCard from './CategoryCard';
-
-interface Category {
-  id: string;
-  name: string;
-  icon: React.ComponentType<any>;
-  color: string;
-}
+import { Category } from '../utils/categoryHelpers';
 
 interface CategoryGridProps {
   categories: Category[];

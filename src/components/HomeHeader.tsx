@@ -1,33 +1,35 @@
 import React from 'react';
-import { View, Text, StyleSheet, TouchableOpacity, Platform } from 'react-native';
+import { View, Text, StyleSheet, TouchableOpacity, Platform, StatusBar } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { House, Bell } from 'phosphor-react-native';
+import { useNavigation } from '@react-navigation/native';
 import ProfileAvatar from './ProfileAvatar';
 
 interface HomeHeaderProps {
   userName: string;
   totalBalance: number;
+  userInitial?: string;
 }
 
-const HomeHeader: React.FC<HomeHeaderProps> = ({ userName, totalBalance }) => {
+const HomeHeader: React.FC<HomeHeaderProps> = ({ userName, totalBalance, userInitial = 'F' }) => {
   const insets = useSafeAreaInsets();
+  const navigation = useNavigation();
+  const topInset = Math.max(insets.top, Platform.OS === 'android' ? (StatusBar.currentHeight ?? 0) : 0);
+
+  const onProfilePress = () => {
+    navigation.navigate('Profile' as never);
+  };
 
   return (
     <View style={[
       styles.headerGradient,
-      Platform.OS === 'ios' && { paddingTop: insets.top }
+      { paddingTop: topInset }
     ]}>
       <View style={styles.headerContent}>
         <View style={styles.headerTop}>
-          <TouchableOpacity>
-            <House size={24} color="#FFFFFF" weight="fill" />
-          </TouchableOpacity>
+          <TouchableOpacity />
           <View style={styles.headerRight}>
-            <TouchableOpacity style={styles.notificationIcon}>
-              <Bell size={24} color="#FFFFFF" weight="fill" />
-            </TouchableOpacity>
-            <TouchableOpacity style={styles.profileIcon}>
-              <ProfileAvatar initial="F" />
+            <TouchableOpacity style={styles.profileIcon} onPress={onProfilePress} activeOpacity={0.7}>
+              <ProfileAvatar initial={userInitial} />
             </TouchableOpacity>
           </View>
         </View>

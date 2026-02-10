@@ -33,8 +33,10 @@ const AmountInputScreen: React.FC<AmountInputScreenProps> = ({
   const IconComponent = category.icon;
 
   const handleConfirm = () => {
-    const numAmount = parseFloat(amount.replace(/\s/g, '').replace(',', '.'));
-    if (numAmount > 0) {
+    // Formatlangan string'dan barcha vergullarni va bo'shliqlarni olib tashlash
+    const cleanAmount = amount.replace(/[,\s]/g, '');
+    const numAmount = parseFloat(cleanAmount);
+    if (!isNaN(numAmount) && numAmount > 0) {
       onConfirm(numAmount, note.trim() || undefined);
     }
   };

@@ -21,9 +21,13 @@ const TransactionList: React.FC<TransactionListProps> = ({ transactions }) => {
       style={styles.transactionsContainer}
       contentContainerStyle={styles.transactionsContent}>
       <Text style={styles.sectionTitle}>Recent Transactions</Text>
-      {transactions.map(transaction => (
-        <TransactionItem key={transaction.id} transaction={transaction} />
-      ))}
+      {transactions.length === 0 ? (
+        <Text style={styles.emptyText}>Siz xarajat qilmadingiz bugun</Text>
+      ) : (
+        transactions.map(transaction => (
+          <TransactionItem key={transaction.id} transaction={transaction} />
+        ))
+      )}
     </ScrollView>
   );
 };
@@ -41,6 +45,12 @@ const styles = StyleSheet.create({
     fontWeight: 'bold',
     color: '#333',
     marginBottom: 16,
+  },
+  emptyText: {
+    fontSize: 16,
+    color: '#999',
+    textAlign: 'center',
+    paddingVertical: 32,
   },
 });
 

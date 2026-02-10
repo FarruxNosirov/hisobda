@@ -4,10 +4,11 @@ import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { NavigationContainer } from '@react-navigation/native';
 import { AuthProvider, useAuth } from './src/context/AuthContext';
 import AuthNavigator from './src/navigation/AuthNavigator';
-import TabNavigator from './src/navigation/TabNavigator';
+import MainNavigator from './src/navigation/MainNavigator';
+import '@react-native-firebase/app';
 
 function AppContent() {
-  const { isLoggedIn, isLoadingAuth } = useAuth();
+  const { isLoggedIn, isLoadingAuth, needsRegistration } = useAuth();
   if (isLoadingAuth) {
     return (
       <View style={styles.loading}>
@@ -15,7 +16,11 @@ function AppContent() {
       </View>
     );
   }
-  return isLoggedIn ? <TabNavigator /> : <AuthNavigator />;
+  // Agar kirilgan lekin profil yo'q bo'lsa, Register ekraniga yo'naltirish
+  if (isLoggedIn && needsRegistration) {
+    return <AuthNavigator initialRouteName="Register" />;
+  }
+  return isLoggedIn ? <MainNavigator /> : <AuthNavigator />;
 }
 
 function App() {

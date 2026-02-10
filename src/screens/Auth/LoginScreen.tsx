@@ -7,8 +7,10 @@ import {
   StyleSheet,
   ScrollView,
   StatusBar,
-
+  ActivityIndicator,
+  Alert,
 } from 'react-native';
+import auth from '@react-native-firebase/auth';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useAuth } from '../../context/AuthContext';
 import AuthHeader from '../../components/AuthHeader';
@@ -38,22 +40,34 @@ type LoginScreenProps = {
 };
 
 const LoginScreen: React.FC<LoginScreenProps> = ({ navigation }) => {
-  const { setPhone, setNeedsRegistration } = useAuth();
+  const { setPhone, setConfirmationResult } = useAuth();
   const [phoneValue, setPhoneValue] = useState('');
+  const [loading, setLoading] = useState(false);
 
-  const sendCode = () => {
+  const sendCode = async () => {
     const digits = phoneValue.replace(/\D/g, '');
-    if (digits.length >= 9) {
-      setPhone('+998' + digits);
-      const isNewUser = digits.endsWith('11');
-      setNeedsRegistration(isNewUser);
-      if (isNewUser) navigation.navigate('Register');
-      else navigation.navigate('OTP');
+    if (digits.length < 9) return;
+    const fullPhone = '+998' + digits;
+    console.log('[Hisobda] SMS yuborilmoqda, raqam:', fullPhone);
+    setLoading(true);
+    try {
+      const result = await auth().signInWithPhoneNumber(fullPhone);
+      console.log('[Hisobda] Firebase SMS so‘rovi qabul qilindi, raqam:', fullPhone);
+      setPhone(fullPhone);
+      setConfirmationResult(result);
+      navigation.navigate('OTP');
+    } catch (err: any) {
+      console.warn('[Hisobda] SMS xatosi:', err?.code, err?.message);
+      const message =
+        err?.message ||
+        'SMS yuborishda xato. Raqamni tekshiring yoki keyinroq urinib koʻring.';
+      Alert.alert('Xato', message);
+    } finally {
+      setLoading(false);
     }
   };
 
   const goToRegister = () => {
-    setNeedsRegistration(true);
     navigation.navigate('Register');
   };
 
@@ -88,10 +102,17 @@ const LoginScreen: React.FC<LoginScreenProps> = ({ navigation }) => {
               />
             </View>
             <TouchableOpacity
-              style={[styles.primaryBtn, phoneValue.length < 9 && styles.primaryBtnDisabled]}
+              style={[
+                styles.primaryBtn,
+                (phoneValue.length < 9 || loading) && styles.primaryBtnDisabled,
+              ]}
               onPress={sendCode}
-              disabled={phoneValue.length < 9}>
-              <Text style={styles.primaryBtnText}>Kod yuborish</Text>
+              disabled={phoneValue.length < 9 || loading}>
+              {loading ? (
+                <ActivityIndicator size="small" color="#FFFFFF" />
+              ) : (
+                <Text style={styles.primaryBtnText}>Kod yuborish</Text>
+              )}
             </TouchableOpacity>
             <View style={styles.footer}>
               <Text style={styles.footerText}>Hisobingiz yoʻqmi?</Text>

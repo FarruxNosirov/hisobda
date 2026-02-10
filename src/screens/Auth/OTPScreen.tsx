@@ -7,6 +7,8 @@ import {
   KeyboardAvoidingView,
   Platform,
   StatusBar,
+  ActivityIndicator,
+  Alert,
 } from 'react-native';
 import { OtpInput } from 'react-native-otp-entry';
 import { CaretLeft } from 'phosphor-react-native';
@@ -21,12 +23,22 @@ type OTPScreenProps = {
 const OTP_LENGTH = 6;
 
 const OTPScreen: React.FC<OTPScreenProps> = ({ navigation }) => {
-  const { phone, login } = useAuth();
+  const { phone, confirmCode } = useAuth();
   const [otp, setOtp] = useState('');
+  const [submitting, setSubmitting] = useState(false);
 
-  const submit = () => {
-    if (otp.length === OTP_LENGTH) {
-      login();
+  const submit = async () => {
+    if (otp.length !== OTP_LENGTH) return;
+    setSubmitting(true);
+    try {
+      await confirmCode(otp);
+      // onAuthStateChanged will switch to main app (TabNavigator)
+    } catch (err: any) {
+      const message =
+        err?.message || 'Kod notoʻgʻri yoki muddati oʻtgan. Qayta kod soʻrang.';
+      Alert.alert('Tasdiqlash xatosi', message);
+    } finally {
+      setSubmitting(false);
     }
   };
 
@@ -61,10 +73,17 @@ const OTPScreen: React.FC<OTPScreenProps> = ({ navigation }) => {
               theme={otpTheme}
             />
             <TouchableOpacity
-              style={[styles.primaryBtn, otp.length !== OTP_LENGTH && styles.primaryBtnDisabled]}
+              style={[
+                styles.primaryBtn,
+                (otp.length !== OTP_LENGTH || submitting) && styles.primaryBtnDisabled,
+              ]}
               onPress={submit}
-              disabled={otp.length !== OTP_LENGTH}>
-              <Text style={styles.primaryBtnText}>Tasdiqlash</Text>
+              disabled={otp.length !== OTP_LENGTH || submitting}>
+              {submitting ? (
+                <ActivityIndicator size="small" color="#FFFFFF" />
+              ) : (
+                <Text style={styles.primaryBtnText}>Tasdiqlash</Text>
+              )}
             </TouchableOpacity>
           </View>
         </KeyboardAvoidingView>

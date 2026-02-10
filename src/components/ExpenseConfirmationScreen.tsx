@@ -5,36 +5,30 @@ import {
   StyleSheet,
   TouchableOpacity,
   ScrollView,
+  ActivityIndicator,
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { CheckCircle } from 'phosphor-react-native';
-
-interface Category {
-  id: string;
-  name: string;
-  icon: React.ComponentType<any>;
-  color: string;
-}
+import type { PendingExpense } from '../utils/categoryHelpers';
 
 interface ExpenseConfirmationScreenProps {
-  category: Category;
-  amount: number;
-  note?: string;
-  date: string;
+  pendingExpenses: PendingExpense[];
+  currentExpense: PendingExpense;
   onDone: () => void;
   onAddAnother: () => void;
+  saving?: boolean;
 }
 
 const ExpenseConfirmationScreen: React.FC<ExpenseConfirmationScreenProps> = ({
-  category,
-  amount,
-  note,
-  date,
+  pendingExpenses,
+  currentExpense,
   onDone,
   onAddAnother,
+  saving = false,
 }) => {
   const insets = useSafeAreaInsets();
-  const IconComponent = category.icon;
+  const allExpenses = [...pendingExpenses, currentExpense];
+  const totalAmount = allExpenses.reduce((sum, e) => sum + e.amount, 0);
 
   return (
     <ScrollView
@@ -46,49 +40,74 @@ const ExpenseConfirmationScreen: React.FC<ExpenseConfirmationScreenProps> = ({
         </View>
         <Text style={styles.successTitle}>Expense Added!</Text>
         <Text style={styles.successMessage}>
-          {amount.toLocaleString('uz-UZ')} UZS for {category.name} has been
-          added.
+          {allExpenses.length === 1
+            ? `${currentExpense.amount.toLocaleString('uz-UZ')} UZS for ${currentExpense.category.name} has been added.`
+            : `${allExpenses.length} ta xarajat (jami ${totalAmount.toLocaleString('uz-UZ')} UZS) qo'shildi.`}
         </Text>
       </View>
 
-      <View style={styles.expenseCard}>
-        <View style={styles.expenseCardHeader}>
-          <View
-            style={[
-              styles.expenseIconContainer,
-              { backgroundColor: `${category.color}20` },
-            ]}>
-            <IconComponent size={32} color={category.color} weight="fill" />
-          </View>
-          <View style={styles.expenseCardInfo}>
-            <Text style={styles.expenseCategoryName}>{category.name}</Text>
-            {note && <Text style={styles.expenseNote}>{note}</Text>}
-          </View>
-        </View>
+      {allExpenses.map((exp, index) => {
+        const IconComponent = exp.category.icon;
+        return (
+          <View key={index} style={styles.expenseCard}>
+            <View style={styles.expenseCardHeader}>
+              <View
+                style={[
+                  styles.expenseIconContainer,
+                  { backgroundColor: `${exp.category.color}20` },
+                ]}>
+                <IconComponent size={32} color={exp.category.color} weight="fill" />
+              </View>
+              <View style={styles.expenseCardInfo}>
+                <Text style={styles.expenseCategoryName}>{exp.category.name}</Text>
+                {exp.note ? <Text style={styles.expenseNote}>{exp.note}</Text> : null}
+              </View>
+            </View>
 
-        <View style={styles.divider} />
+            <View style={styles.divider} />
 
-        <View style={styles.expenseDetail}>
-          <Text style={styles.expenseDetailLabel}>Amount:</Text>
-          <Text style={styles.expenseDetailValue}>
-            uzs {amount.toLocaleString('uz-UZ')}
+            <View style={styles.expenseDetail}>
+              <Text style={styles.expenseDetailLabel}>Amount:</Text>
+              <Text style={styles.expenseDetailValue}>
+                uzs {exp.amount.toLocaleString('uz-UZ')}
+              </Text>
+            </View>
+
+            <View style={styles.divider} />
+
+            <View style={styles.expenseDetail}>
+              <Text style={styles.expenseDetailLabel}>Date:</Text>
+              <Text style={styles.expenseDetailValue}>{exp.date}</Text>
+            </View>
+          </View>
+        );
+      })}
+
+      {allExpenses.length > 1 && (
+        <View style={styles.totalCard}>
+          <Text style={styles.totalLabel}>Jami:</Text>
+          <Text style={styles.totalValue}>
+            uzs {totalAmount.toLocaleString('uz-UZ')}
           </Text>
         </View>
-
-        <View style={styles.divider} />
-
-        <View style={styles.expenseDetail}>
-          <Text style={styles.expenseDetailLabel}>Date:</Text>
-          <Text style={styles.expenseDetailValue}>{date}</Text>
-        </View>
-      </View>
+      )}
 
       <View style={styles.actionsContainer}>
-        <TouchableOpacity style={styles.doneButton} onPress={onDone}>
-          <Text style={styles.doneButtonText}>Done</Text>
+        <TouchableOpacity
+          style={[styles.doneButton, saving && styles.doneButtonDisabled]}
+          onPress={onDone}
+          disabled={saving}>
+          {saving ? (
+            <ActivityIndicator size="small" color="#FFFFFF" />
+          ) : (
+            <Text style={styles.doneButtonText}>Done</Text>
+          )}
         </TouchableOpacity>
 
-        <TouchableOpacity style={styles.addAnotherButton} onPress={onAddAnother}>
+        <TouchableOpacity
+          style={[styles.addAnotherButton, saving && styles.addAnotherButtonDisabled]}
+          onPress={onAddAnother}
+          disabled={saving}>
           <Text style={styles.addAnotherButtonText}>+ Add Another Expense</Text>
         </TouchableOpacity>
       </View>
@@ -104,6 +123,7 @@ const styles = StyleSheet.create({
   content: {
     padding: 20,
     paddingTop: 40,
+    paddingBottom: 100,
   },
   confirmationSection: {
     alignItems: 'center',
@@ -127,7 +147,7 @@ const styles = StyleSheet.create({
     backgroundColor: '#FFFFFF',
     borderRadius: 16,
     padding: 20,
-    marginBottom: 30,
+    marginBottom: 12,
     shadowColor: '#000',
     shadowOffset: {
       width: 0,
@@ -182,6 +202,25 @@ const styles = StyleSheet.create({
     fontWeight: 'bold',
     color: '#333',
   },
+  totalCard: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    backgroundColor: '#4A90E2',
+    padding: 20,
+    borderRadius: 16,
+    marginBottom: 24,
+  },
+  totalLabel: {
+    fontSize: 18,
+    fontWeight: 'bold',
+    color: '#FFFFFF',
+  },
+  totalValue: {
+    fontSize: 20,
+    fontWeight: 'bold',
+    color: '#FFFFFF',
+  },
   actionsContainer: {
     gap: 12,
   },
@@ -196,6 +235,9 @@ const styles = StyleSheet.create({
     fontWeight: 'bold',
     color: '#FFFFFF',
   },
+  doneButtonDisabled: {
+    opacity: 0.6,
+  },
   addAnotherButton: {
     backgroundColor: '#FFFFFF',
     paddingVertical: 16,
@@ -203,6 +245,9 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     borderWidth: 1,
     borderColor: '#4A90E2',
+  },
+  addAnotherButtonDisabled: {
+    opacity: 0.6,
   },
   addAnotherButtonText: {
     fontSize: 16,

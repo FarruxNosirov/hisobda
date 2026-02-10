@@ -9,7 +9,11 @@ import {
   Platform,
   ScrollView,
   StatusBar,
+  ActivityIndicator,
+  Alert,
 } from 'react-native';
+import auth from '@react-native-firebase/auth';
+import firestore from '@react-native-firebase/firestore';
 import { User } from 'phosphor-react-native';
 import AuthHeader from '../../components/AuthHeader';
 import { useAuth } from '../../context/AuthContext';
@@ -20,13 +24,36 @@ type RegisterScreenProps = {
 };
 
 const RegisterScreen: React.FC<RegisterScreenProps> = ({ navigation }) => {
-  const { completeRegistration } = useAuth();
+  const { completeRegistration, phone } = useAuth();
   const [firstName, setFirstName] = useState('');
   const [familyName, setFamilyName] = useState('');
+  const [loading, setLoading] = useState(false);
 
-  const submit = () => {
-    if (firstName.trim() && familyName.trim()) {
+  const submit = async () => {
+    if (!firstName.trim() || !familyName.trim()) return;
+    const user = auth().currentUser;
+    if (!user) {
+      Alert.alert('Xato', 'Foydalanuvchi topilmadi. Iltimos, qayta kirib koʻring.');
+      return;
+    }
+    setLoading(true);
+    try {
+      await firestore().collection('users').doc(user.uid).set({
+        phone: phone || user.phoneNumber || '',
+        firstName: firstName.trim(),
+        familyName: familyName.trim(),
+        createdAt: firestore.FieldValue.serverTimestamp(),
+      });
+      console.log('[Hisobda] Profil Firestore\'ga saqlandi:', user.uid);
       completeRegistration();
+    } catch (err: any) {
+      console.warn('[Hisobda] Profil saqlashda xato:', err);
+      Alert.alert(
+        'Xato',
+        err?.message || 'Profil saqlashda xato. Iltimos, qayta urinib koʻring.'
+      );
+    } finally {
+      setLoading(false);
     }
   };
 
@@ -75,11 +102,15 @@ const RegisterScreen: React.FC<RegisterScreenProps> = ({ navigation }) => {
               <TouchableOpacity
                 style={[
                   styles.primaryBtn,
-                  (!firstName.trim() || !familyName.trim()) && styles.primaryBtnDisabled,
+                  (!firstName.trim() || !familyName.trim() || loading) && styles.primaryBtnDisabled,
                 ]}
                 onPress={submit}
-                disabled={!firstName.trim() || !familyName.trim()}>
-                <Text style={styles.primaryBtnText}>Roʻyxatdan oʻtish</Text>
+                disabled={!firstName.trim() || !familyName.trim() || loading}>
+                {loading ? (
+                  <ActivityIndicator size="small" color="#FFFFFF" />
+                ) : (
+                  <Text style={styles.primaryBtnText}>Roʻyxatdan oʻtish</Text>
+                )}
               </TouchableOpacity>
               <View style={styles.footer}>
                 <Text style={styles.footerText}>Allaqachon hisobingiz bormi?</Text>
