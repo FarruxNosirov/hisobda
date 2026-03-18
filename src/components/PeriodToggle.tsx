@@ -1,5 +1,6 @@
 import React from 'react';
 import { View, Text, StyleSheet, TouchableOpacity } from 'react-native';
+import { useTranslation } from 'react-i18next';
 
 interface PeriodToggleProps {
   selectedPeriod: 'Monthly' | 'Yearly';
@@ -10,6 +11,7 @@ const PeriodToggle: React.FC<PeriodToggleProps> = ({
   selectedPeriod,
   onPeriodChange,
 }) => {
+  const { t } = useTranslation();
   return (
     <View style={styles.toggleContainer}>
       <TouchableOpacity
@@ -23,7 +25,7 @@ const PeriodToggle: React.FC<PeriodToggleProps> = ({
             styles.toggleText,
             selectedPeriod === 'Monthly' && styles.toggleTextActive,
           ]}>
-          Monthly
+          {t('statistics.monthly')}
         </Text>
       </TouchableOpacity>
       <TouchableOpacity
@@ -37,7 +39,7 @@ const PeriodToggle: React.FC<PeriodToggleProps> = ({
             styles.toggleText,
             selectedPeriod === 'Yearly' && styles.toggleTextActive,
           ]}>
-          Yearly
+          {t('statistics.yearly')}
         </Text>
       </TouchableOpacity>
     </View>

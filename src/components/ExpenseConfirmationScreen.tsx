@@ -1,4 +1,5 @@
 import React from 'react';
+import { useTranslation } from 'react-i18next';
 import {
   View,
   Text,
@@ -17,6 +18,7 @@ interface ExpenseConfirmationScreenProps {
   onDone: () => void;
   onAddAnother: () => void;
   saving?: boolean;
+  type?: 'expense' | 'income';
 }
 
 const ExpenseConfirmationScreen: React.FC<ExpenseConfirmationScreenProps> = ({
@@ -25,7 +27,9 @@ const ExpenseConfirmationScreen: React.FC<ExpenseConfirmationScreenProps> = ({
   onDone,
   onAddAnother,
   saving = false,
+  type = 'expense',
 }) => {
+  const { t } = useTranslation();
   const insets = useSafeAreaInsets();
   const allExpenses = [...pendingExpenses, currentExpense];
   const totalAmount = allExpenses.reduce((sum, e) => sum + e.amount, 0);
@@ -38,11 +42,11 @@ const ExpenseConfirmationScreen: React.FC<ExpenseConfirmationScreenProps> = ({
         <View style={styles.checkmarkContainer}>
           <CheckCircle size={64} color="#2ECC71" weight="fill" />
         </View>
-        <Text style={styles.successTitle}>Expense Added!</Text>
+        <Text style={styles.successTitle}>{type === 'income' ? t('expense.income_added') : t('expense.expense_added')}</Text>
         <Text style={styles.successMessage}>
           {allExpenses.length === 1
-            ? `${currentExpense.amount.toLocaleString('uz-UZ')} UZS for ${currentExpense.category.name} has been added.`
-            : `${allExpenses.length} ta xarajat (jami ${totalAmount.toLocaleString('uz-UZ')} UZS) qo'shildi.`}
+            ? t('expense.single_added', { amount: currentExpense.amount.toLocaleString('uz-UZ'), category: currentExpense.category.name })
+            : t('expense.multiple_added', { count: allExpenses.length, total: totalAmount.toLocaleString('uz-UZ') })}
         </Text>
       </View>
 
@@ -67,7 +71,7 @@ const ExpenseConfirmationScreen: React.FC<ExpenseConfirmationScreenProps> = ({
             <View style={styles.divider} />
 
             <View style={styles.expenseDetail}>
-              <Text style={styles.expenseDetailLabel}>Amount:</Text>
+              <Text style={styles.expenseDetailLabel}>{t('expense.amount_label')}</Text>
               <Text style={styles.expenseDetailValue}>
                 uzs {exp.amount.toLocaleString('uz-UZ')}
               </Text>
@@ -76,7 +80,7 @@ const ExpenseConfirmationScreen: React.FC<ExpenseConfirmationScreenProps> = ({
             <View style={styles.divider} />
 
             <View style={styles.expenseDetail}>
-              <Text style={styles.expenseDetailLabel}>Date:</Text>
+              <Text style={styles.expenseDetailLabel}>{t('expense.date_label')}</Text>
               <Text style={styles.expenseDetailValue}>{exp.date}</Text>
             </View>
           </View>
@@ -85,7 +89,7 @@ const ExpenseConfirmationScreen: React.FC<ExpenseConfirmationScreenProps> = ({
 
       {allExpenses.length > 1 && (
         <View style={styles.totalCard}>
-          <Text style={styles.totalLabel}>Jami:</Text>
+          <Text style={styles.totalLabel}>{t('expense.total_label')}</Text>
           <Text style={styles.totalValue}>
             uzs {totalAmount.toLocaleString('uz-UZ')}
           </Text>
@@ -100,7 +104,7 @@ const ExpenseConfirmationScreen: React.FC<ExpenseConfirmationScreenProps> = ({
           {saving ? (
             <ActivityIndicator size="small" color="#FFFFFF" />
           ) : (
-            <Text style={styles.doneButtonText}>Done</Text>
+            <Text style={styles.doneButtonText}>{t('expense.done')}</Text>
           )}
         </TouchableOpacity>
 
@@ -108,7 +112,7 @@ const ExpenseConfirmationScreen: React.FC<ExpenseConfirmationScreenProps> = ({
           style={[styles.addAnotherButton, saving && styles.addAnotherButtonDisabled]}
           onPress={onAddAnother}
           disabled={saving}>
-          <Text style={styles.addAnotherButtonText}>+ Add Another Expense</Text>
+          <Text style={styles.addAnotherButtonText}>{t('expense.add_another')}</Text>
         </TouchableOpacity>
       </View>
     </ScrollView>

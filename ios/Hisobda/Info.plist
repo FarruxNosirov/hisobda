@@ -51,5 +51,16 @@
 	</array>
 	<key>UIViewControllerBasedStatusBarAppearance</key>
 	<false/>
+	<key>CFBundleURLTypes</key>
+	<array>
+		<dict>
+			<key>CFBundleURLSchemes</key>
+			<array>
+				<string>app-1-23695877535-ios-3cc12297425e696172c9aa</string>
+			</array>
+			<key>CFBundleURLName</key>
+			<string>Firebase Auth</string>
+		</dict>
+	</array>
 </dict>
 </plist>

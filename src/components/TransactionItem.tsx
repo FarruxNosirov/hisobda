@@ -1,5 +1,5 @@
 import React from 'react';
-import { View, Text, StyleSheet } from 'react-native';
+import { View, Text, StyleSheet, TouchableOpacity } from 'react-native';
 
 interface Transaction {
   id: string;
@@ -8,27 +8,36 @@ interface Transaction {
   name: string;
   amount: number;
   date: string;
+  type?: string;
+  note?: string;
+  rawDate?: string;
 }
 
 interface TransactionItemProps {
   transaction: Transaction;
+  onPress?: (transaction: Transaction) => void;
 }
 
-const TransactionItem: React.FC<TransactionItemProps> = ({ transaction }) => {
+const TransactionItem: React.FC<TransactionItemProps> = ({ transaction, onPress }) => {
   const IconComponent = transaction.categoryIcon;
+  const isIncome = transaction.type === 'income';
   return (
-    <View style={styles.transactionCard}>
-      <View style={styles.transactionIconContainer}>
-        <IconComponent size={24} color="#4A90E2" weight="fill" />
+    <TouchableOpacity
+      activeOpacity={0.7}
+      onPress={() => onPress?.(transaction)}>
+    <View style={[styles.transactionCard, isIncome ? styles.incomeCard : styles.expenseCard]}>
+      <View style={[styles.transactionIconContainer, isIncome ? styles.incomeIconBg : styles.expenseIconBg]}>
+        <IconComponent size={24} color={isIncome ? '#2ECC71' : '#FF6B6B'} weight="fill" />
       </View>
       <View style={styles.transactionInfo}>
         <Text style={styles.transactionName}>{transaction.name}</Text>
         <Text style={styles.transactionDate}>{transaction.date}</Text>
       </View>
-      <Text style={styles.transactionAmount}>
-        -{transaction.amount.toLocaleString('uz-UZ')} uzs
+      <Text style={[styles.transactionAmount, isIncome ? styles.incomeAmount : styles.expenseAmount]}>
+        {isIncome ? '+' : '-'}{transaction.amount.toLocaleString('uz-UZ')} uzs
       </Text>
     </View>
+    </TouchableOpacity>
   );
 };
 
@@ -49,6 +58,12 @@ const styles = StyleSheet.create({
     shadowRadius: 3,
     elevation: 2,
   },
+  incomeCard: {
+    backgroundColor: '#F0FBF4',
+  },
+  expenseCard: {
+    backgroundColor: '#FFF4F4',
+  },
   transactionIconContainer: {
     width: 48,
     height: 48,
@@ -57,6 +72,12 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     alignItems: 'center',
     marginRight: 12,
+  },
+  incomeIconBg: {
+    backgroundColor: '#D5F5E3',
+  },
+  expenseIconBg: {
+    backgroundColor: '#FADBD8',
   },
   transactionInfo: {
     flex: 1,
@@ -75,6 +96,12 @@ const styles = StyleSheet.create({
     fontSize: 16,
     fontWeight: 'bold',
     color: '#FF3B30',
+  },
+  incomeAmount: {
+    color: '#2ECC71',
+  },
+  expenseAmount: {
+    color: '#FF6B6B',
   },
 });
 

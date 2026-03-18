@@ -9,6 +9,7 @@ import {
   Platform,
 } from 'react-native';
 import { X } from 'phosphor-react-native';
+import { useTranslation } from 'react-i18next';
 
 interface Category {
   id: string;
@@ -28,6 +29,7 @@ const AmountInputScreen: React.FC<AmountInputScreenProps> = ({
   onClose,
   onConfirm,
 }) => {
+  const { t } = useTranslation();
   const [amount, setAmount] = useState('');
   const [note, setNote] = useState('');
   const IconComponent = category.icon;
@@ -55,7 +57,7 @@ const AmountInputScreen: React.FC<AmountInputScreenProps> = ({
         <TouchableOpacity onPress={onClose}>
           <X size={24} color="#333" weight="regular" />
         </TouchableOpacity>
-        <Text style={styles.headerTitle}>Add Amount</Text>
+        <Text style={styles.headerTitle}>{t('expense.add_amount')}</Text>
         <View style={{ width: 24 }} />
       </View>
 
@@ -72,7 +74,7 @@ const AmountInputScreen: React.FC<AmountInputScreenProps> = ({
         </View>
 
         <View style={styles.amountContainer}>
-          <Text style={styles.amountLabel}>Amount</Text>
+          <Text style={styles.amountLabel}>{t('expense.amount')}</Text>
           <View style={styles.amountInputContainer}>
             <Text style={styles.currency}>uzs</Text>
             <TextInput
@@ -88,12 +90,12 @@ const AmountInputScreen: React.FC<AmountInputScreenProps> = ({
         </View>
 
         <View style={styles.noteContainer}>
-          <Text style={styles.noteLabel}>Note (optional)</Text>
+          <Text style={styles.noteLabel}>{t('expense.note_optional')}</Text>
           <TextInput
             style={styles.noteInput}
             value={note}
             onChangeText={setNote}
-            placeholder="Add a note..."
+            placeholder={t('expense.note_placeholder')}
             placeholderTextColor="#999"
             multiline
             numberOfLines={3}
@@ -108,7 +110,7 @@ const AmountInputScreen: React.FC<AmountInputScreenProps> = ({
           ]}
           onPress={handleConfirm}
           disabled={!amount}>
-          <Text style={styles.confirmButtonText}>Continue</Text>
+          <Text style={styles.confirmButtonText}>{t('expense.continue')}</Text>
         </TouchableOpacity>
       </View>
     </KeyboardAvoidingView>

@@ -1,14 +1,15 @@
 import { useState } from 'react';
-import auth from '@react-native-firebase/auth';
-import firestore from '@react-native-firebase/firestore';
 import { useNavigation } from '@react-navigation/native';
 import { Alert } from 'react-native';
+import { useAuth } from '../../../context/AuthContext';
+import { addTransaction } from '../../../database/transactionService';
 import { Category, PendingExpense } from '../../../utils/categoryHelpers';
 
 type ScreenState = 'category' | 'amount' | 'confirmation';
 
 export function useAddExpenseScreen() {
   const navigation = useNavigation();
+  const { user } = useAuth();
   const [screenState, setScreenState] = useState<ScreenState>('category');
   const [selectedCategory, setSelectedCategory] = useState<Category | null>(null);
   const [expenseAmount, setExpenseAmount] = useState<number>(0);
@@ -35,10 +36,9 @@ export function useAddExpenseScreen() {
     setScreenState('confirmation');
   };
 
-  const handleSaveAll = async () => {
-    const user = auth().currentUser;
+  const handleSaveAll = () => {
     if (!user) {
-      Alert.alert('Xato', 'Foydalanuvchi topilmadi. Iltimos, qayta kirib koʻring.');
+      Alert.alert('Xato', 'Foydalanuvchi topilmadi.');
       return;
     }
 
@@ -53,35 +53,20 @@ export function useAddExpenseScreen() {
 
     setSaving(true);
     try {
-      const now = new Date();
-      const batch = firestore().batch();
-
       for (const exp of allExpenses) {
-        const docRef = firestore()
-          .collection('users')
-          .doc(user.uid)
-          .collection('expenses')
-          .doc();
-        batch.set(docRef, {
+        addTransaction({
+          userId: user.id,
           categoryId: exp.category.id,
           categoryName: exp.category.name,
           amount: exp.amount,
-          note: exp.note.trim() || '',
-          date: firestore.Timestamp.fromDate(now),
-          createdAt: firestore.FieldValue.serverTimestamp(),
+          note: exp.note,
         });
       }
-
-      await batch.commit();
-      console.log('[Hisobda] Xarajatlar Firestore\'ga saqlandi:', allExpenses.length);
       navigation.navigate('Home' as never);
       resetState();
     } catch (err: any) {
       console.warn('[Hisobda] Xarajat saqlashda xato:', err);
-      Alert.alert(
-        'Xato',
-        err?.message || 'Xarajat saqlashda xato. Iltimos, qayta urinib koʻring.'
-      );
+      Alert.alert('Xato', err?.message || 'Xarajat saqlashda xato.');
     } finally {
       setSaving(false);
     }

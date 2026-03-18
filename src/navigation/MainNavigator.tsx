@@ -3,11 +3,13 @@ import { createNativeStackNavigator } from '@react-navigation/native-stack';
 import TabNavigator from './TabNavigator';
 import ProfileScreen from '../screens/Main/Profile/ProfileScreen';
 import LanguageScreen from '../screens/Main/Profile/LanguageScreen';
+import SavingsScreen from '../screens/Main/Savings/SavingsScreen';
 
 export type MainStackParamList = {
   MainTabs: undefined;
   Profile: undefined;
   Language: undefined;
+  Savings: undefined;
 };
 
 const Stack = createNativeStackNavigator<MainStackParamList>();
@@ -27,6 +29,11 @@ const MainNavigator: React.FC = () => {
       <Stack.Screen
         name="Language"
         component={LanguageScreen}
+        options={{ presentation: 'card' }}
+      />
+      <Stack.Screen
+        name="Savings"
+        component={SavingsScreen}
         options={{ presentation: 'card' }}
       />
     </Stack.Navigator>

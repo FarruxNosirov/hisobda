@@ -2,6 +2,7 @@ import React from 'react';
 import { View, Text, StyleSheet, TouchableOpacity, Platform, StatusBar } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useNavigation } from '@react-navigation/native';
+import { useTranslation } from 'react-i18next';
 import ProfileAvatar from './ProfileAvatar';
 
 interface HomeHeaderProps {
@@ -13,6 +14,7 @@ interface HomeHeaderProps {
 const HomeHeader: React.FC<HomeHeaderProps> = ({ userName, totalBalance, userInitial = 'F' }) => {
   const insets = useSafeAreaInsets();
   const navigation = useNavigation();
+  const { t } = useTranslation();
   const topInset = Math.max(insets.top, Platform.OS === 'android' ? (StatusBar.currentHeight ?? 0) : 0);
 
   const onProfilePress = () => {
@@ -34,10 +36,10 @@ const HomeHeader: React.FC<HomeHeaderProps> = ({ userName, totalBalance, userIni
           </View>
         </View>
         <View style={styles.greetingSection}>
-          <Text style={styles.greeting}>Hello, {userName} 👋</Text>
-          <Text style={styles.balanceLabel}>Total Balance</Text>
+          <Text style={styles.greeting}>{t('home.greeting', { name: userName })}</Text>
+          <Text style={styles.balanceLabel}>{t('home.balance_label')}</Text>
           <Text style={styles.balanceAmount}>
-            uzs {totalBalance.toLocaleString('uz-UZ')}
+            {totalBalance.toLocaleString('uz-UZ')} UZS
           </Text>
         </View>
       </View>

@@ -1,5 +1,6 @@
 import React from 'react';
 import { View, Text, StyleSheet } from 'react-native';
+import { useTranslation } from 'react-i18next';
 import DonutChart from './DonutChart';
 
 interface ExpenseCategory {
@@ -13,12 +14,15 @@ interface ExpenseCategory {
 interface PieChartPlaceholderProps {
   categories?: ExpenseCategory[];
   size?: number;
+  type?: 'expense' | 'income';
 }
 
 const PieChartPlaceholder: React.FC<PieChartPlaceholderProps> = ({
   categories = [],
   size = 200,
+  type = 'expense',
 }) => {
+  const { t } = useTranslation();
   // Convert categories to chart data format
   const chartData = categories.map(category => ({
     value: category.percentage,
@@ -29,8 +33,8 @@ const PieChartPlaceholder: React.FC<PieChartPlaceholderProps> = ({
   // Center label component
   const CenterLabel = () => (
     <View style={styles.centerLabel}>
-      <Text style={styles.centerLabelText}>Total</Text>
-      <Text style={styles.centerLabelSubtext}>Expenses</Text>
+      <Text style={styles.centerLabelText}>{t('statistics.total')}</Text>
+      <Text style={styles.centerLabelSubtext}>{type === 'income' ? t('statistics.income_tab') : t('statistics.expense_tab')}</Text>
     </View>
   );
 

@@ -3,11 +3,10 @@ import { View, TouchableOpacity, StyleSheet } from 'react-native';
 import { createBottomTabNavigator } from '@react-navigation/bottom-tabs';
 import { House, ChartPie, Plus } from 'phosphor-react-native';
 import HomeScreen from '../screens/Main/Home';
-import AddExpenseScreen from '../screens/Main/AddExpense';
+import AddScreen from '../screens/Main/Add/AddScreen';
 import StatisticsScreen from '../screens/Main/Statistics';
 
 const Tab = createBottomTabNavigator();
-
 
 const HomeIcon = ({ color, size }: { color: string; size?: number }) => (
   <House size={size || 24} color={color} weight="fill" />
@@ -57,7 +56,7 @@ const TabNavigator: React.FC = () => {
       />
       <Tab.Screen
         name="Add"
-        component={AddExpenseScreen}
+        component={AddScreen}
         options={{
           tabBarLabel: '',
           tabBarButton: props => <AddButtonWrapper {...props} />,

@@ -1,15 +1,23 @@
 import React from 'react';
+import { useTranslation } from 'react-i18next';
 import { View, StyleSheet, StatusBar } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import ScreenHeader from '../../../components/ScreenHeader';
 import CategoryGrid from '../../../components/CategoryGrid';
 import AmountInputScreen from '../../../components/AmountInputScreen';
 import ExpenseConfirmationScreen from '../../../components/ExpenseConfirmationScreen';
+import AddTabSwitcher, { AddTabType } from '../../../components/AddTabSwitcher';
 import { CATEGORIES } from '../../../utils/categoryHelpers';
 import { useAddExpenseScreen } from './useAddExpenseScreen';
 
-const AddExpenseScreen: React.FC = () => {
+interface AddExpenseScreenProps {
+  activeTab?: AddTabType;
+  onTabChange?: (tab: AddTabType) => void;
+}
+
+const AddExpenseScreen: React.FC<AddExpenseScreenProps> = ({ activeTab, onTabChange }) => {
   const insets = useSafeAreaInsets();
+  const { t } = useTranslation();
   const {
     screenState,
     selectedCategory,
@@ -32,10 +40,13 @@ const AddExpenseScreen: React.FC = () => {
         {screenState === 'category' && (
           <>
             <ScreenHeader
-              title="Add Expense"
+              title={t('expense.add_expense')}
               onClosePress={() => handleClose(screenState)}
               showBackButton={false}
             />
+            {onTabChange && activeTab && (
+              <AddTabSwitcher activeTab={activeTab} onTabChange={onTabChange} />
+            )}
             <CategoryGrid
               categories={CATEGORIES}
               onCategoryPress={handleCategoryPress}

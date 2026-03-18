@@ -1,18 +1,18 @@
 import React from 'react';
 import { View, Text, StyleSheet } from 'react-native';
+import { useTranslation } from 'react-i18next';
 
 interface TotalExpensesProps {
   amount: number;
   label?: string;
 }
 
-const TotalExpenses: React.FC<TotalExpensesProps> = ({
-  amount,
-  label = 'Total Expenses',
-}) => {
+const TotalExpenses: React.FC<TotalExpensesProps> = ({ amount, label }) => {
+  const { t } = useTranslation();
+  const displayLabel = label ?? t('statistics.total');
   return (
     <View style={styles.totalExpensesContainer}>
-      <Text style={styles.totalExpensesLabel}>{label}</Text>
+      <Text style={styles.totalExpensesLabel}>{displayLabel}</Text>
       <Text style={styles.totalExpensesAmount}>
         {amount.toLocaleString('uz-UZ')} UZS
       </Text>

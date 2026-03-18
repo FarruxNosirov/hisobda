@@ -11,9 +11,11 @@ import {
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useNavigation } from '@react-navigation/native';
 import { CaretLeft, Check } from 'phosphor-react-native';
+import { useTranslation } from 'react-i18next';
+import i18n from '../../../i18n';
 import LanguageItem from '../../../components/LanguageItem';
 
-export type LanguageCode = 'uz' | 'en' | 'ru' | 'tr';
+export type LanguageCode = 'uz' | 'en' | 'ru';
 
 interface LanguageOption {
   code: LanguageCode;
@@ -22,16 +24,18 @@ interface LanguageOption {
 }
 
 const LANGUAGES: LanguageOption[] = [
-  { code: 'uz', name: "Oʻzbek", flag: '🇺🇿' },
+  { code: 'uz', name: "O'zbek", flag: '🇺🇿' },
   { code: 'en', name: 'English', flag: '🇺🇸' },
   { code: 'ru', name: 'Русский', flag: '🇷🇺' },
-  { code: 'tr', name: 'Türkçe', flag: '🇹🇷' },
 ];
 
 const LanguageScreen: React.FC = () => {
   const insets = useSafeAreaInsets();
   const navigation = useNavigation();
-  const [selectedCode, setSelectedCode] = useState<LanguageCode>('uz');
+  const { t } = useTranslation();
+  const [selectedCode, setSelectedCode] = useState<LanguageCode>(
+    (i18n.language as LanguageCode) || 'uz',
+  );
 
   const topInset = Math.max(
     insets.top,
@@ -39,7 +43,7 @@ const LanguageScreen: React.FC = () => {
   );
 
   const handleSave = () => {
-    // TODO: Save language preference
+    i18n.changeLanguage(selectedCode);
     navigation.goBack();
   };
 
@@ -54,7 +58,7 @@ const LanguageScreen: React.FC = () => {
             onPress={() => navigation.goBack()}>
             <CaretLeft size={24} color="#FFFFFF" weight="bold" />
           </TouchableOpacity>
-          <Text style={styles.headerTitle}>Tillarni O'zgartirish</Text>
+          <Text style={styles.headerTitle}>{t('profile.change_language')}</Text>
           <View style={styles.checkButton}>
             <Check size={20} color="#FFFFFF" weight="bold" />
           </View>
@@ -82,7 +86,7 @@ const LanguageScreen: React.FC = () => {
             onPress={handleSave}
             activeOpacity={0.8}>
             <Check size={22} color="#FFFFFF" weight="bold" />
-            <Text style={styles.saveButtonText}>Saqlash</Text>
+            <Text style={styles.saveButtonText}>{t('common.save')}</Text>
           </TouchableOpacity>
         </View>
       </View>

@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React from 'react';
 import {
   View,
   Text,
@@ -12,9 +12,8 @@ import {
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useNavigation } from '@react-navigation/native';
 import { CaretLeft, Globe, Lock, SignOut } from 'phosphor-react-native';
-import auth from '@react-native-firebase/auth';
-import firestore from '@react-native-firebase/firestore';
 import { useAuth } from '../../../context/AuthContext';
+import { useTranslation } from 'react-i18next';
 import ProfileAvatar from '../../../components/ProfileAvatar';
 import ProfileOptionItem from '../../../components/ProfileOptionItem';
 
@@ -31,50 +30,21 @@ interface ProfileOption {
 const ProfileScreen: React.FC = () => {
   const insets = useSafeAreaInsets();
   const navigation = useNavigation();
-  const { logout } = useAuth();
-  const [firstName, setFirstName] = useState('');
-  const [familyName, setFamilyName] = useState('');
-  const [phone, setPhone] = useState('');
+  const { logout, user } = useAuth();
+  const { t } = useTranslation();
 
-  useEffect(() => {
-    const user = auth().currentUser;
-    if (!user) return;
-
-    setPhone(user.phoneNumber || '');
-
-    firestore()
-      .collection('users')
-      .doc(user.uid)
-      .get()
-      .then(doc => {
-        const data = doc.data();
-        if (data) {
-          setFirstName(data.firstName || '');
-          setFamilyName(data.familyName || '');
-          setPhone(data.phone || user.phoneNumber || '');
-        }
-      })
-      .catch(err => console.warn('[Hisobda] Profil olishda xato:', err));
-  }, []);
-
+  const firstName = user?.firstName || '';
+  const familyName = user?.familyName || '';
   const fullName = [firstName, familyName].filter(Boolean).join(' ') || 'Foydalanuvchi';
   const initial = firstName?.[0] || familyName?.[0] || '?';
 
-  const formatPhone = (p: string) => {
-    const digits = p.replace(/\D/g, '');
-    if (digits.length >= 9) {
-      return `+998 ${digits.slice(0, 2)} ${digits.slice(2, 5)} ${digits.slice(5, 8)} ${digits.slice(8)}`;
-    }
-    return p;
-  };
-
   const handleLogout = () => {
     Alert.alert(
-      'Hisobdan chiqish',
-      'Rostan ham hisobdan chiqmoqchimisiz?',
+      t('profile.logout_title'),
+      t('profile.logout_confirm'),
       [
-        { text: 'Bekor qilish', style: 'cancel' },
-        { text: 'Chiqish', style: 'destructive', onPress: () => logout() },
+        { text: t('common.cancel'), style: 'cancel' },
+        { text: t('profile.logout'), style: 'destructive', onPress: () => logout() },
       ]
     );
   };
@@ -84,17 +54,17 @@ const ProfileScreen: React.FC = () => {
       id: 'language',
       icon: Globe,
       iconBg: '#E3F2FD',
-      title: 'Til',
-      subtitle: "Tilni o'zgartirish",
-      rightContent: <Text style={styles.optionValue}>Oʻzbek</Text>,
+      title: t('profile.language'),
+      subtitle: t('profile.language_subtitle'),
+      rightContent: <Text style={styles.optionValue}>{t('common.language_name')}</Text>,
       onPress: () => navigation.navigate('Language' as never),
     },
     {
       id: 'security',
       icon: Lock,
       iconBg: '#FFF8E1',
-      title: 'Xavfsizlik',
-      subtitle: 'Parol, savollar',
+      title: t('profile.security'),
+      subtitle: t('profile.security_subtitle'),
       onPress: () => { },
     },
   ];
@@ -124,7 +94,7 @@ const ProfileScreen: React.FC = () => {
               <ProfileAvatar initial={initial} size={100} />
             </View>
             <Text style={styles.userName}>{fullName}</Text>
-            <Text style={styles.phone}>{formatPhone(phone)}</Text>
+            <Text style={styles.phone}>{user?.createdAt ? new Date(user.createdAt).toLocaleDateString('uz-UZ') : ''}</Text>
           </View>
 
           <View style={styles.optionsCard}>
@@ -148,7 +118,7 @@ const ProfileScreen: React.FC = () => {
             onPress={handleLogout}
             activeOpacity={0.8}>
             <SignOut size={24} color="#FFFFFF" weight="bold" />
-            <Text style={styles.logoutButtonText}>Chiqish</Text>
+            <Text style={styles.logoutButtonText}>{t('profile.logout')}</Text>
           </TouchableOpacity>
         </View>
       </View>

@@ -9,56 +9,30 @@ import {
   Platform,
   ScrollView,
   StatusBar,
-  ActivityIndicator,
   Alert,
 } from 'react-native';
-import auth from '@react-native-firebase/auth';
-import firestore from '@react-native-firebase/firestore';
-import { User } from 'phosphor-react-native';
 import AuthHeader from '../../components/AuthHeader';
 import { useAuth } from '../../context/AuthContext';
+import { useTranslation } from 'react-i18next';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 type RegisterScreenProps = {
   navigation: any;
 };
 
-const RegisterScreen: React.FC<RegisterScreenProps> = ({ navigation }) => {
-  const { completeRegistration, phone } = useAuth();
+const RegisterScreen: React.FC<RegisterScreenProps> = () => {
+  const { register } = useAuth();
+  const { t } = useTranslation();
   const [firstName, setFirstName] = useState('');
   const [familyName, setFamilyName] = useState('');
-  const [loading, setLoading] = useState(false);
 
-  const submit = async () => {
+  const submit = () => {
     if (!firstName.trim() || !familyName.trim()) return;
-    const user = auth().currentUser;
-    if (!user) {
-      Alert.alert('Xato', 'Foydalanuvchi topilmadi. Iltimos, qayta kirib koʻring.');
-      return;
-    }
-    setLoading(true);
     try {
-      await firestore().collection('users').doc(user.uid).set({
-        phone: phone || user.phoneNumber || '',
-        firstName: firstName.trim(),
-        familyName: familyName.trim(),
-        createdAt: firestore.FieldValue.serverTimestamp(),
-      });
-      console.log('[Hisobda] Profil Firestore\'ga saqlandi:', user.uid);
-      completeRegistration();
+      register(firstName.trim(), familyName.trim());
     } catch (err: any) {
-      console.warn('[Hisobda] Profil saqlashda xato:', err);
-      Alert.alert(
-        'Xato',
-        err?.message || 'Profil saqlashda xato. Iltimos, qayta urinib koʻring.'
-      );
-    } finally {
-      setLoading(false);
+      Alert.alert(t('common.error'), err?.message || t('auth.create_error'));
     }
-  };
-
-  const goToLogin = () => {
-    navigation.replace('Login');
   };
 
   return (
@@ -75,49 +49,33 @@ const RegisterScreen: React.FC<RegisterScreenProps> = ({ navigation }) => {
             showsVerticalScrollIndicator={false}>
             <AuthHeader />
             <View style={styles.panel}>
-              <Text style={styles.title}>Roʻyxatdan oʻtish</Text>
+              <Text style={styles.title}>{t('auth.register')}</Text>
               <Text style={styles.hint}>
-                Iltimos, shaxsiy maʼlumotlaringizni kiriting:
+                {t('auth.register_hint')}
               </Text>
-              <View style={styles.inputWrap}>
-                <User size={20} color="#999" weight="regular" />
-                <TextInput
-                  style={styles.input}
-                  placeholder="Masalan, Akmaljon"
-                  placeholderTextColor="#AAA"
-                  value={firstName}
-                  onChangeText={setFirstName}
-                />
-              </View>
-              <View style={styles.inputWrap}>
-                <User size={20} color="#999" weight="regular" />
-                <TextInput
-                  style={styles.input}
-                  placeholder="Masalan, Akmalov"
-                  placeholderTextColor="#AAA"
-                  value={familyName}
-                  onChangeText={setFamilyName}
-                />
-              </View>
+              <TextInput
+                style={styles.inputField}
+                placeholder={t('auth.first_name_placeholder')}
+                placeholderTextColor="#AAA"
+                value={firstName}
+                onChangeText={setFirstName}
+              />
+              <TextInput
+                style={styles.inputField}
+                placeholder={t('auth.last_name_placeholder')}
+                placeholderTextColor="#AAA"
+                value={familyName}
+                onChangeText={setFamilyName}
+              />
               <TouchableOpacity
                 style={[
                   styles.primaryBtn,
-                  (!firstName.trim() || !familyName.trim() || loading) && styles.primaryBtnDisabled,
+                  (!firstName.trim() || !familyName.trim()) && styles.primaryBtnDisabled,
                 ]}
                 onPress={submit}
-                disabled={!firstName.trim() || !familyName.trim() || loading}>
-                {loading ? (
-                  <ActivityIndicator size="small" color="#FFFFFF" />
-                ) : (
-                  <Text style={styles.primaryBtnText}>Roʻyxatdan oʻtish</Text>
-                )}
+                disabled={!firstName.trim() || !familyName.trim()}>
+                <Text style={styles.primaryBtnText}>{t('auth.start')}</Text>
               </TouchableOpacity>
-              <View style={styles.footer}>
-                <Text style={styles.footerText}>Allaqachon hisobingiz bormi?</Text>
-                <TouchableOpacity onPress={goToLogin}>
-                  <Text style={styles.footerLink}>Kirish</Text>
-                </TouchableOpacity>
-              </View>
             </View>
           </ScrollView>
         </KeyboardAvoidingView>
@@ -156,23 +114,17 @@ const styles = StyleSheet.create({
     color: '#666',
     marginBottom: 16,
   },
-  inputWrap: {
-    flexDirection: 'row',
-    alignItems: 'center',
+  inputField: {
     backgroundColor: '#F5F5F5',
     borderRadius: 12,
     borderWidth: 1,
     borderColor: '#E0E0E0',
     paddingHorizontal: 14,
-    marginBottom: 16,
-    minHeight: 52,
-  },
-  input: {
-    flex: 1,
+    paddingVertical: 14,
     fontSize: 16,
     color: '#1A1A1A',
-    marginLeft: 12,
-    paddingVertical: 14,
+    marginBottom: 16,
+    minHeight: 52,
   },
   primaryBtn: {
     backgroundColor: '#4A90E2',
@@ -189,20 +141,6 @@ const styles = StyleSheet.create({
     fontSize: 16,
     fontWeight: '600',
     color: '#FFFFFF',
-  },
-  footer: {
-    alignItems: 'center',
-  },
-  footerText: {
-    fontSize: 14,
-    color: '#666',
-    marginBottom: 6,
-  },
-  footerLink: {
-    fontSize: 14,
-    color: '#4A90E2',
-    fontWeight: '600',
-    textDecorationLine: 'underline',
   },
 });
 
