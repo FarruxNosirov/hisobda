@@ -18,7 +18,7 @@ export function useAddIncomeScreen() {
   const [saving, setSaving] = useState(false);
 
   const getCurrentDate = () => {
-    return new Date().toLocaleDateString('en-US', {
+    return new Date().toLocaleDateString('uz-UZ', {
       year: 'numeric',
       month: 'long',
       day: 'numeric',

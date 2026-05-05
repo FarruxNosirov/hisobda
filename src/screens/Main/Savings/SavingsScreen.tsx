@@ -1,4 +1,4 @@
-import React, { useEffect, useState, useCallback } from 'react';
+import React, { useState, useCallback } from 'react';
 import {
   View,
   Text,
@@ -15,6 +15,7 @@ import { useTranslation } from 'react-i18next';
 import { PiggyBank, ArrowLeft, CalendarBlank, ArrowDownLeft } from 'phosphor-react-native';
 import { useAuth } from '../../../context/AuthContext';
 import { getTotalSavings, getSavingsHistory, Savings } from '../../../database/savingsService';
+import { formatAmount } from '../../../utils/moneyHelpers';
 
 const SavingsScreen: React.FC = () => {
   const insets = useSafeAreaInsets();
@@ -69,7 +70,7 @@ const SavingsScreen: React.FC = () => {
             <PiggyBank size={32} color="#8B5CF6" weight="fill" />
           </View>
           <Text style={styles.totalLabel}>{t('savings.total')}</Text>
-          <Text style={styles.totalAmount}>{total.toLocaleString('uz-UZ')}</Text>
+          <Text style={styles.totalAmount}>{formatAmount(total)}</Text>
           <Text style={styles.totalCurrency}>UZS</Text>
         </View>
 
@@ -98,7 +99,7 @@ const SavingsScreen: React.FC = () => {
                 </View>
                 <View style={styles.historyAmountWrap}>
                   <Text style={styles.historyAmount}>
-                    +{item.amount.toLocaleString('uz-UZ')}
+                    +{formatAmount(item.amount)}
                   </Text>
                   <Text style={styles.historyAmountCurrency}>UZS</Text>
                 </View>

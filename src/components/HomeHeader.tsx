@@ -4,6 +4,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useNavigation } from '@react-navigation/native';
 import { useTranslation } from 'react-i18next';
 import ProfileAvatar from './ProfileAvatar';
+import { formatAmount } from '../utils/moneyHelpers';
 
 interface HomeHeaderProps {
   userName: string;
@@ -39,7 +40,7 @@ const HomeHeader: React.FC<HomeHeaderProps> = ({ userName, totalBalance, userIni
           <Text style={styles.greeting}>{t('home.greeting', { name: userName })}</Text>
           <Text style={styles.balanceLabel}>{t('home.balance_label')}</Text>
           <Text style={styles.balanceAmount}>
-            {totalBalance.toLocaleString('uz-UZ')} UZS
+            {formatAmount(totalBalance)} UZS
           </Text>
         </View>
       </View>

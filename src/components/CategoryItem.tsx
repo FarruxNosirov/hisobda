@@ -1,5 +1,6 @@
 import React from 'react';
 import { View, Text, StyleSheet } from 'react-native';
+import { formatAmount } from '../utils/moneyHelpers';
 
 interface ExpenseCategory {
   id: string;
@@ -34,7 +35,7 @@ const CategoryItem: React.FC<CategoryItemProps> = ({ category }) => {
         </View>
       </View>
       <Text style={styles.categoryAmount}>
-        UZS {category.amount.toLocaleString('uz-UZ')}
+        UZS {formatAmount(category.amount)}
       </Text>
     </View>
   );

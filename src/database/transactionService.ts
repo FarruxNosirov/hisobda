@@ -84,12 +84,17 @@ export function getIncomeByPeriod(
   startDate: string,
   endDate: string,
 ): Transaction[] {
-  const db = getDb();
-  const result = db.executeSync(
-    `SELECT * FROM transactions WHERE userId = ? AND type = 'income' AND createdAt >= ? AND createdAt < ? ORDER BY createdAt DESC`,
-    [userId, startDate, endDate],
-  );
-  return (result.rows ?? []) as unknown as Transaction[];
+  try {
+    const db = getDb();
+    const result = db.executeSync(
+      `SELECT * FROM transactions WHERE userId = ? AND type = 'income' AND createdAt >= ? AND createdAt < ? ORDER BY createdAt DESC`,
+      [userId, startDate, endDate],
+    );
+    return (result.rows ?? []) as unknown as Transaction[];
+  } catch (err) {
+    console.warn('[Hisobda] getIncomeByPeriod xato:', err);
+    return [];
+  }
 }
 
 export function getExpensesByPeriod(
@@ -97,21 +102,31 @@ export function getExpensesByPeriod(
   startDate: string,
   endDate: string,
 ): Transaction[] {
-  const db = getDb();
-  const result = db.executeSync(
-    `SELECT * FROM transactions WHERE userId = ? AND type = 'expense' AND createdAt >= ? AND createdAt < ? ORDER BY createdAt DESC`,
-    [userId, startDate, endDate],
-  );
-  return (result.rows ?? []) as unknown as Transaction[];
+  try {
+    const db = getDb();
+    const result = db.executeSync(
+      `SELECT * FROM transactions WHERE userId = ? AND type = 'expense' AND createdAt >= ? AND createdAt < ? ORDER BY createdAt DESC`,
+      [userId, startDate, endDate],
+    );
+    return (result.rows ?? []) as unknown as Transaction[];
+  } catch (err) {
+    console.warn('[Hisobda] getExpensesByPeriod xato:', err);
+    return [];
+  }
 }
 
 export function getTransactions(userId: number, limit = 50): Transaction[] {
-  const db = getDb();
-  const result = db.executeSync(
-    'SELECT * FROM transactions WHERE userId = ? ORDER BY createdAt DESC LIMIT ?',
-    [userId, limit],
-  );
-  return (result.rows ?? []) as unknown as Transaction[];
+  try {
+    const db = getDb();
+    const result = db.executeSync(
+      'SELECT * FROM transactions WHERE userId = ? ORDER BY createdAt DESC LIMIT ?',
+      [userId, limit],
+    );
+    return (result.rows ?? []) as unknown as Transaction[];
+  } catch (err) {
+    console.warn('[Hisobda] getTransactions xato:', err);
+    return [];
+  }
 }
 
 export function getTransactionsByPeriod(
@@ -119,10 +134,23 @@ export function getTransactionsByPeriod(
   startDate: string,
   endDate: string,
 ): Transaction[] {
+  try {
+    const db = getDb();
+    const result = db.executeSync(
+      `SELECT * FROM transactions WHERE userId = ? AND createdAt >= ? AND createdAt < ? ORDER BY createdAt DESC`,
+      [userId, startDate, endDate],
+    );
+    return (result.rows ?? []) as unknown as Transaction[];
+  } catch (err) {
+    console.warn('[Hisobda] getTransactionsByPeriod xato:', err);
+    return [];
+  }
+}
+
+export function deleteTransaction(id: number): void {
   const db = getDb();
-  const result = db.executeSync(
-    `SELECT * FROM transactions WHERE userId = ? AND createdAt >= ? AND createdAt < ? ORDER BY createdAt DESC`,
-    [userId, startDate, endDate],
-  );
-  return (result.rows ?? []) as unknown as Transaction[];
+  const result = db.executeSync('SELECT uuid FROM transactions WHERE id = ?', [id]);
+  const uuid = (result.rows?.[0] as any)?.uuid ?? '';
+  enqueueSync('transactions', id, uuid, 'DELETE', {});
+  db.executeSync('DELETE FROM transactions WHERE id = ?', [id]);
 }

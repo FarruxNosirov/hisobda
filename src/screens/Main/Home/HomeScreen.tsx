@@ -1,5 +1,15 @@
 import React, { useState } from 'react';
-import { View, Text, StyleSheet, StatusBar, ActivityIndicator, TouchableOpacity, Alert, TextInput, Modal } from 'react-native';
+import {
+  View,
+  Text,
+  StyleSheet,
+  StatusBar,
+  ActivityIndicator,
+  TouchableOpacity,
+  Alert,
+  TextInput,
+  Modal,
+} from 'react-native';
 import HomeHeader from '../../../components/HomeHeader';
 import SummaryCards from '../../../components/SummaryCards';
 import TransactionList from '../../../components/TransactionList';
@@ -8,7 +18,12 @@ import { useHomeScreen, Transaction } from './useHomeScreen';
 import { useAuth } from '../../../context/AuthContext';
 import { useTranslation } from 'react-i18next';
 import { useNavigation } from '@react-navigation/native';
-import { manualTransferToSavings, confirmTransferToSavings } from '../../../database/savingsService';
+import {
+  manualTransferToSavings,
+  confirmTransferToSavings,
+} from '../../../database/savingsService';
+import { deleteTransaction } from '../../../database/transactionService';
+import { formatInput, parseAmount, formatAmount } from '../../../utils/moneyHelpers';
 
 const HomeScreen: React.FC = () => {
   const {
@@ -28,9 +43,12 @@ const HomeScreen: React.FC = () => {
   const { t } = useTranslation();
   const navigation = useNavigation();
   const [showSavingsModal, setShowSavingsModal] = useState(false);
-  const [showTransferPrompt, setShowTransferPrompt] = useState(transferStatus === 'ask');
+  const [showTransferPrompt, setShowTransferPrompt] = useState(
+    transferStatus === 'ask',
+  );
   const [savingsAmount, setSavingsAmount] = useState('');
-  const [selectedTransaction, setSelectedTransaction] = useState<Transaction | null>(null);
+  const [selectedTransaction, setSelectedTransaction] =
+    useState<Transaction | null>(null);
 
   const handleConfirmTransfer = () => {
     if (!user) return;
@@ -39,20 +57,20 @@ const HomeScreen: React.FC = () => {
     reload();
   };
 
-  const formatNumber = (val: string) => {
-    const digits = val.replace(/\D/g, '');
-    return digits.replace(/\B(?=(\d{3})+(?!\d))/g, ' ');
-  };
-
   const handleManualSave = () => {
-    const amount = parseFloat(savingsAmount.replace(/\s/g, ''));
+    const amount = parseAmount(savingsAmount);
     if (!amount || amount <= 0 || !user) {
       Alert.alert(t('common.error'), t('home.transfer_invalid_amount'));
       return;
     }
     const available = thisMonthIncome - thisMonthExpenses;
     if (amount > available) {
-      Alert.alert(t('common.error'), t('home.transfer_insufficient', { amount: available.toLocaleString('uz-UZ') }));
+      Alert.alert(
+        t('common.error'),
+        t('home.transfer_insufficient', {
+          amount: formatAmount(available),
+        }),
+      );
       return;
     }
     manualTransferToSavings(user.id, amount);
@@ -90,9 +108,13 @@ const HomeScreen: React.FC = () => {
 
         {showTransferPrompt && transferBalance > 0 && (
           <View style={styles.transferBanner}>
-            <Text style={styles.transferBannerTitle}>{t('home.transfer_prompt_title')}</Text>
+            <Text style={styles.transferBannerTitle}>
+              {t('home.transfer_prompt_title')}
+            </Text>
             <Text style={styles.transferBannerText}>
-              {t('home.transfer_prompt_text', { amount: transferBalance.toLocaleString('uz-UZ') })}
+              {t('home.transfer_prompt_text', {
+                amount: formatAmount(transferBalance),
+              })}
             </Text>
             <Text style={styles.transferBannerHint}>
               {t('home.transfer_prompt_hint')}
@@ -102,13 +124,17 @@ const HomeScreen: React.FC = () => {
                 style={styles.transferBannerNo}
                 onPress={() => setShowTransferPrompt(false)}
               >
-                <Text style={styles.transferBannerNoText}>{t('home.transfer_later')}</Text>
+                <Text style={styles.transferBannerNoText}>
+                  {t('home.transfer_later')}
+                </Text>
               </TouchableOpacity>
               <TouchableOpacity
                 style={styles.transferBannerYes}
                 onPress={handleConfirmTransfer}
               >
-                <Text style={styles.transferBannerYesText}>{t('home.transfer_yes')}</Text>
+                <Text style={styles.transferBannerYesText}>
+                  {t('home.transfer_yes')}
+                </Text>
               </TouchableOpacity>
             </View>
           </View>
@@ -120,17 +146,27 @@ const HomeScreen: React.FC = () => {
             onPress={() => setShowSavingsModal(true)}
             activeOpacity={0.7}
           >
-            <Text style={styles.savingsButtonText}>{t('home.transfer_to_savings')}</Text>
+            <Text style={styles.savingsButtonText}>
+              {t('home.transfer_to_savings')}
+            </Text>
           </TouchableOpacity>
         )}
 
-        <TransactionList transactions={transactions} onTransactionPress={setSelectedTransaction} />
+        <TransactionList
+          transactions={transactions}
+          onTransactionPress={setSelectedTransaction}
+        />
       </View>
 
       <TransactionDetailModal
         transaction={selectedTransaction}
         visible={selectedTransaction !== null}
         onClose={() => setSelectedTransaction(null)}
+        onDelete={(id) => {
+          deleteTransaction(Number(id));
+          setSelectedTransaction(null);
+          reload();
+        }}
       />
 
       <Modal
@@ -141,16 +177,20 @@ const HomeScreen: React.FC = () => {
       >
         <View style={styles.modalOverlay}>
           <View style={styles.modalContent}>
-            <Text style={styles.modalTitle}>{t('home.transfer_to_savings')}</Text>
+            <Text style={styles.modalTitle}>
+              {t('home.transfer_to_savings')}
+            </Text>
             <Text style={styles.modalSubtitle}>
-              {t('home.transfer_available', { amount: (thisMonthIncome - thisMonthExpenses).toLocaleString('uz-UZ') })}
+              {t('home.transfer_available', {
+                amount: formatAmount(thisMonthIncome - thisMonthExpenses),
+              })}
             </Text>
             <TextInput
               style={styles.modalInput}
               placeholder={t('home.transfer_amount_placeholder')}
               keyboardType="numeric"
               value={savingsAmount}
-              onChangeText={v => setSavingsAmount(formatNumber(v))}
+              onChangeText={v => setSavingsAmount(formatInput(v))}
             />
             <View style={styles.modalButtons}>
               <TouchableOpacity
@@ -162,8 +202,13 @@ const HomeScreen: React.FC = () => {
               >
                 <Text style={styles.modalCancelText}>{t('common.cancel')}</Text>
               </TouchableOpacity>
-              <TouchableOpacity style={styles.modalConfirm} onPress={handleManualSave}>
-                <Text style={styles.modalConfirmText}>{t('home.transfer_confirm')}</Text>
+              <TouchableOpacity
+                style={styles.modalConfirm}
+                onPress={handleManualSave}
+              >
+                <Text style={styles.modalConfirmText}>
+                  {t('home.transfer_confirm')}
+                </Text>
               </TouchableOpacity>
             </View>
           </View>

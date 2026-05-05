@@ -1,6 +1,7 @@
 import React from 'react';
 import { View, Text, StyleSheet } from 'react-native';
 import { useTranslation } from 'react-i18next';
+import { formatAmount } from '../utils/moneyHelpers';
 
 interface TotalExpensesProps {
   amount: number;
@@ -14,7 +15,7 @@ const TotalExpenses: React.FC<TotalExpensesProps> = ({ amount, label }) => {
     <View style={styles.totalExpensesContainer}>
       <Text style={styles.totalExpensesLabel}>{displayLabel}</Text>
       <Text style={styles.totalExpensesAmount}>
-        {amount.toLocaleString('uz-UZ')} UZS
+        {formatAmount(amount)} UZS
       </Text>
     </View>
   );

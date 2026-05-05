@@ -31,18 +31,22 @@ export function createUser(firstName: string, familyName: string): User {
 }
 
 export function getFirstUser(): User | null {
-  const db = getDb();
-  const result = db.executeSync('SELECT * FROM users LIMIT 1');
-  if (result.rows && result.rows.length > 0) {
-    return result.rows[0] as unknown as User;
+  try {
+    const db = getDb();
+    const result = db.executeSync('SELECT * FROM users LIMIT 1');
+    if (result.rows && result.rows.length > 0) {
+      return result.rows[0] as unknown as User;
+    }
+    return null;
+  } catch (err) {
+    console.warn('[Hisobda] getFirstUser xato:', err);
+    return null;
   }
-  return null;
 }
 
 export function deleteAllUsers(): void {
   const db = getDb();
 
-  // Sync uchun har bir recordni queue ga qo'shish
   const users = db.executeSync('SELECT id, uuid FROM users');
   for (const row of users.rows ?? []) {
     const u = row as any;

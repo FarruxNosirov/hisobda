@@ -6,9 +6,11 @@ import {
   Modal,
   TouchableOpacity,
   TouchableWithoutFeedback,
+  Alert,
 } from 'react-native';
 import { useTranslation } from 'react-i18next';
-import { ArrowCircleUp, ArrowCircleDown, X, CalendarBlank, ChatCircleText } from 'phosphor-react-native';
+import { ArrowCircleUp, ArrowCircleDown, X, CalendarBlank, ChatCircleText, Trash } from 'phosphor-react-native';
+import { formatAmount } from '../utils/moneyHelpers';
 
 interface Transaction {
   id: string;
@@ -26,15 +28,32 @@ interface TransactionDetailModalProps {
   transaction: Transaction | null;
   visible: boolean;
   onClose: () => void;
+  onDelete?: (id: string) => void;
 }
 
 const TransactionDetailModal: React.FC<TransactionDetailModalProps> = ({
   transaction,
   visible,
   onClose,
+  onDelete,
 }) => {
   const { t } = useTranslation();
   if (!transaction) return null;
+
+  const handleDelete = () => {
+    Alert.alert(
+      t('common.delete_title'),
+      t('common.delete_confirm'),
+      [
+        { text: t('common.cancel'), style: 'cancel' },
+        {
+          text: t('common.delete'),
+          style: 'destructive',
+          onPress: () => onDelete?.(transaction.id),
+        },
+      ],
+    );
+  };
 
   const isIncome = transaction.type === 'income';
   const accentColor = isIncome ? '#2ECC71' : '#FF6B6B';
@@ -91,7 +110,7 @@ const TransactionDetailModal: React.FC<TransactionDetailModalProps> = ({
         {/* Amount */}
         <View style={[styles.amountBox, { backgroundColor: bgColor }]}>
           <Text style={[styles.amountText, { color: accentColor }]}>
-            {isIncome ? '+' : '-'}{transaction.amount.toLocaleString('uz-UZ')}
+            {isIncome ? '+' : '-'}{formatAmount(transaction.amount)}
           </Text>
           <Text style={[styles.currency, { color: accentColor }]}>UZS</Text>
         </View>
@@ -123,10 +142,18 @@ const TransactionDetailModal: React.FC<TransactionDetailModalProps> = ({
           </View>
         ) : null}
 
-        {/* Close button bottom */}
-        <TouchableOpacity style={[styles.doneBtn, { backgroundColor: accentColor }]} onPress={onClose} activeOpacity={0.8}>
-          <Text style={styles.doneBtnText}>{t('common.close')}</Text>
-        </TouchableOpacity>
+        {/* Action buttons */}
+        <View style={styles.actionRow}>
+          {onDelete && (
+            <TouchableOpacity style={styles.deleteBtn} onPress={handleDelete} activeOpacity={0.8}>
+              <Trash size={18} color="#E53935" weight="bold" />
+              <Text style={styles.deleteBtnText}>{t('common.delete')}</Text>
+            </TouchableOpacity>
+          )}
+          <TouchableOpacity style={[styles.doneBtn, { backgroundColor: accentColor, flex: onDelete ? 1 : undefined }]} onPress={onClose} activeOpacity={0.8}>
+            <Text style={styles.doneBtnText}>{t('common.close')}</Text>
+          </TouchableOpacity>
+        </View>
       </View>
     </Modal>
   );
@@ -248,8 +275,28 @@ const styles = StyleSheet.create({
     fontWeight: '600',
     color: '#333',
   },
-  doneBtn: {
+  actionRow: {
+    flexDirection: 'row',
+    gap: 10,
     marginTop: 8,
+  },
+  deleteBtn: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+    paddingVertical: 14,
+    paddingHorizontal: 18,
+    borderRadius: 14,
+    borderWidth: 1.5,
+    borderColor: '#E53935',
+    backgroundColor: '#FFF4F4',
+  },
+  deleteBtnText: {
+    fontSize: 15,
+    fontWeight: '700',
+    color: '#E53935',
+  },
+  doneBtn: {
     paddingVertical: 14,
     borderRadius: 14,
     alignItems: 'center',

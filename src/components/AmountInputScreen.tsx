@@ -7,9 +7,11 @@ import {
   TouchableOpacity,
   KeyboardAvoidingView,
   Platform,
+  Alert,
 } from 'react-native';
 import { X } from 'phosphor-react-native';
 import { useTranslation } from 'react-i18next';
+import { formatInput, parseAmount, isValidAmount } from '../utils/moneyHelpers';
 
 interface Category {
   id: string;
@@ -35,19 +37,16 @@ const AmountInputScreen: React.FC<AmountInputScreenProps> = ({
   const IconComponent = category.icon;
 
   const handleConfirm = () => {
-    // Formatlangan string'dan barcha vergullarni va bo'shliqlarni olib tashlash
-    const cleanAmount = amount.replace(/[,\s]/g, '');
-    const numAmount = parseFloat(cleanAmount);
-    if (!isNaN(numAmount) && numAmount > 0) {
-      onConfirm(numAmount, note.trim() || undefined);
+    const numAmount = parseAmount(amount);
+    if (numAmount <= 0) {
+      Alert.alert(t('common.error'), t('common.invalid_amount'));
+      return;
     }
+    onConfirm(numAmount, note.trim() || undefined);
   };
 
-  const formatAmount = (value: string) => {
-    const numericValue = value.replace(/\D/g, '');
-    if (numericValue === '') return '';
-    return parseInt(numericValue, 10).toLocaleString('uz-UZ');
-  };
+  const amountValid = isValidAmount(amount);
+
 
   return (
     <KeyboardAvoidingView
@@ -80,7 +79,7 @@ const AmountInputScreen: React.FC<AmountInputScreenProps> = ({
             <TextInput
               style={styles.amountInput}
               value={amount}
-              onChangeText={text => setAmount(formatAmount(text))}
+              onChangeText={text => setAmount(formatInput(text))}
               placeholder="0"
               placeholderTextColor="#999"
               keyboardType="numeric"
@@ -106,10 +105,10 @@ const AmountInputScreen: React.FC<AmountInputScreenProps> = ({
           style={[
             styles.confirmButton,
             { backgroundColor: category.color },
-            !amount && styles.confirmButtonDisabled,
+            !amountValid && styles.confirmButtonDisabled,
           ]}
           onPress={handleConfirm}
-          disabled={!amount}>
+          disabled={!amountValid}>
           <Text style={styles.confirmButtonText}>{t('expense.continue')}</Text>
         </TouchableOpacity>
       </View>

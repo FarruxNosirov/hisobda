@@ -6,7 +6,11 @@
     "user_not_found": "Foydalanuvchi topilmadi.",
     "default_user": "Foydalanuvchi",
     "language_name": "O'zbek",
-    "close": "Yopish"
+    "close": "Yopish",
+    "delete": "O'chirish",
+    "delete_title": "Tranzaksiyani o'chirish",
+    "delete_confirm": "Bu tranzaksiyani o'chirmoqchimisiz? Bu amalni qaytarib bo'lmaydi.",
+    "invalid_amount": "0 dan katta summa kiriting."
   },
   "auth": {
     "welcome_back": "Xush kelibsiz, {{name}}!",

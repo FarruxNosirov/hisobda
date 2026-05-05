@@ -1,5 +1,6 @@
 import React from 'react';
 import { View, Text, StyleSheet, TouchableOpacity } from 'react-native';
+import { formatAmount } from '../utils/moneyHelpers';
 
 interface Transaction {
   id: string;
@@ -34,7 +35,7 @@ const TransactionItem: React.FC<TransactionItemProps> = ({ transaction, onPress 
         <Text style={styles.transactionDate}>{transaction.date}</Text>
       </View>
       <Text style={[styles.transactionAmount, isIncome ? styles.incomeAmount : styles.expenseAmount]}>
-        {isIncome ? '+' : '-'}{transaction.amount.toLocaleString('uz-UZ')} uzs
+        {isIncome ? '+' : '-'}{formatAmount(transaction.amount)} uzs
       </Text>
     </View>
     </TouchableOpacity>

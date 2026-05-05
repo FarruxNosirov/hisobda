@@ -2,6 +2,7 @@ import React from 'react';
 import { View, Text, StyleSheet, TouchableOpacity } from 'react-native';
 import { useTranslation } from 'react-i18next';
 import { ArrowCircleUp, ArrowCircleDown, PiggyBank } from 'phosphor-react-native';
+import { formatAmount } from '../utils/moneyHelpers';
 
 interface SummaryCardsProps {
   thisMonthExpenses: number;
@@ -31,7 +32,7 @@ const SummaryCards: React.FC<SummaryCardsProps> = ({
             <Text style={styles.cardTitle}>{t('home.monthly_income')}</Text>
           </View>
           <Text style={[styles.cardAmount, { color: '#2ECC71' }]} numberOfLines={1} adjustsFontSizeToFit>
-            {thisMonthIncome.toLocaleString('uz-UZ')}
+            {formatAmount(thisMonthIncome)}
           </Text>
           <Text style={styles.cardCurrency}>UZS</Text>
         </View>
@@ -45,7 +46,7 @@ const SummaryCards: React.FC<SummaryCardsProps> = ({
             <Text style={styles.cardTitle}>{t('home.monthly_expense')}</Text>
           </View>
           <Text style={[styles.cardAmount, { color: '#FF6B6B' }]} numberOfLines={1} adjustsFontSizeToFit>
-            {thisMonthExpenses.toLocaleString('uz-UZ')}
+            {formatAmount(thisMonthExpenses)}
           </Text>
           <Text style={styles.cardCurrency}>UZS</Text>
         </View>
@@ -62,7 +63,7 @@ const SummaryCards: React.FC<SummaryCardsProps> = ({
           </View>
           <View style={styles.savingsRight}>
             <Text style={[styles.cardAmount, { color: '#8B5CF6' }]} numberOfLines={1} adjustsFontSizeToFit>
-              {totalSavings.toLocaleString('uz-UZ')}
+              {formatAmount(totalSavings)}
             </Text>
             <Text style={[styles.cardCurrency, { marginLeft: 0 }]}>UZS</Text>
           </View>

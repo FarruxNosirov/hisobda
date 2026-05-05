@@ -11,7 +11,7 @@ import {
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useNavigation } from '@react-navigation/native';
-import { CaretLeft, Globe, Lock, SignOut } from 'phosphor-react-native';
+import { CaretLeft, Globe, SignOut } from 'phosphor-react-native';
 import { useAuth } from '../../../context/AuthContext';
 import { useTranslation } from 'react-i18next';
 import ProfileAvatar from '../../../components/ProfileAvatar';
@@ -58,14 +58,6 @@ const ProfileScreen: React.FC = () => {
       subtitle: t('profile.language_subtitle'),
       rightContent: <Text style={styles.optionValue}>{t('common.language_name')}</Text>,
       onPress: () => navigation.navigate('Language' as never),
-    },
-    {
-      id: 'security',
-      icon: Lock,
-      iconBg: '#FFF8E1',
-      title: t('profile.security'),
-      subtitle: t('profile.security_subtitle'),
-      onPress: () => { },
     },
   ];
 

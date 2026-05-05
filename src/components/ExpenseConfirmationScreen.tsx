@@ -1,5 +1,6 @@
 import React from 'react';
 import { useTranslation } from 'react-i18next';
+import { formatAmount } from '../utils/moneyHelpers';
 import {
   View,
   Text,
@@ -45,8 +46,8 @@ const ExpenseConfirmationScreen: React.FC<ExpenseConfirmationScreenProps> = ({
         <Text style={styles.successTitle}>{type === 'income' ? t('expense.income_added') : t('expense.expense_added')}</Text>
         <Text style={styles.successMessage}>
           {allExpenses.length === 1
-            ? t('expense.single_added', { amount: currentExpense.amount.toLocaleString('uz-UZ'), category: currentExpense.category.name })
-            : t('expense.multiple_added', { count: allExpenses.length, total: totalAmount.toLocaleString('uz-UZ') })}
+            ? t('expense.single_added', { amount: formatAmount(currentExpense.amount), category: currentExpense.category.name })
+            : t('expense.multiple_added', { count: allExpenses.length, total: formatAmount(totalAmount) })}
         </Text>
       </View>
 
@@ -73,7 +74,7 @@ const ExpenseConfirmationScreen: React.FC<ExpenseConfirmationScreenProps> = ({
             <View style={styles.expenseDetail}>
               <Text style={styles.expenseDetailLabel}>{t('expense.amount_label')}</Text>
               <Text style={styles.expenseDetailValue}>
-                uzs {exp.amount.toLocaleString('uz-UZ')}
+                uzs {formatAmount(exp.amount)}
               </Text>
             </View>
 
@@ -91,7 +92,7 @@ const ExpenseConfirmationScreen: React.FC<ExpenseConfirmationScreenProps> = ({
         <View style={styles.totalCard}>
           <Text style={styles.totalLabel}>{t('expense.total_label')}</Text>
           <Text style={styles.totalValue}>
-            uzs {totalAmount.toLocaleString('uz-UZ')}
+            uzs {formatAmount(totalAmount)}
           </Text>
         </View>
       )}

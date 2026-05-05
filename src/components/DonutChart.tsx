@@ -19,7 +19,7 @@ interface DonutChartProps {
 
 const DonutChart: React.FC<DonutChartProps> = ({
   data,
-  size = 200,
+  size: _size = 200,
   radius = 100,
   innerRadius = 70,
   innerCircleColor = '#FFFFFF',
