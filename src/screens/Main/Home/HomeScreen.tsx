@@ -23,7 +23,11 @@ import {
   confirmTransferToSavings,
 } from '../../../database/savingsService';
 import { deleteTransaction } from '../../../database/transactionService';
-import { formatInput, parseAmount, formatAmount } from '../../../utils/moneyHelpers';
+import {
+  formatInput,
+  parseAmount,
+  formatAmount,
+} from '../../../utils/moneyHelpers';
 
 const HomeScreen: React.FC = () => {
   const {
@@ -162,7 +166,7 @@ const HomeScreen: React.FC = () => {
         transaction={selectedTransaction}
         visible={selectedTransaction !== null}
         onClose={() => setSelectedTransaction(null)}
-        onDelete={(id) => {
+        onDelete={id => {
           deleteTransaction(Number(id));
           setSelectedTransaction(null);
           reload();
