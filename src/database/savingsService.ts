@@ -35,6 +35,29 @@ export function addToSavings(
   });
 }
 
+export interface ServerSaving {
+  uuid: string;
+  amount: number;
+  fromMonth: string;
+  note: string;
+  createdAt: string;
+}
+
+/**
+ * Backend'dan tortib olingan sandiq yozuvini local SQLite'ga yozadi.
+ * enqueueSync CHAQIRILMAYDI (record backend'da allaqachon bor).
+ */
+export function insertSavingFromServer(userId: number, s: ServerSaving): void {
+  const db = getDb();
+  const existing = db.executeSync('SELECT id FROM savings WHERE uuid = ?', [s.uuid]);
+  if (existing.rows && existing.rows.length > 0) return;
+
+  db.executeSync(
+    'INSERT INTO savings (uuid, userId, amount, fromMonth, note, createdAt) VALUES (?, ?, ?, ?, ?, ?)',
+    [s.uuid, userId, s.amount, s.fromMonth, s.note ?? '', s.createdAt],
+  );
+}
+
 export function getSavingsThisMonth(userId: number): number {
   try {
     const db = getDb();

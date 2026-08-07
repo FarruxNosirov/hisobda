@@ -1,69 +1,98 @@
-import React from 'react';
+import React, { useState } from 'react';
 import {
   View,
   Text,
+  TextInput,
   TouchableOpacity,
   StyleSheet,
   StatusBar,
+  KeyboardAvoidingView,
+  Platform,
+  ScrollView,
+  Alert,
+  ActivityIndicator,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import AuthHeader from '../../components/AuthHeader';
 import { useAuth } from '../../context/AuthContext';
 import { useTranslation } from 'react-i18next';
-import { getFirstUser } from '../../database/userService';
 
 type LoginScreenProps = {
   navigation: any;
 };
 
 const LoginScreen: React.FC<LoginScreenProps> = ({ navigation }) => {
-  const { login } = useAuth();
+  const { login, isSubmitting } = useAuth();
   const { t } = useTranslation();
-  const existingUser = getFirstUser();
+  const [phone, setPhone] = useState('');
+  const [password, setPassword] = useState('');
 
-  if (existingUser) {
-    return (
-      <>
-        <StatusBar barStyle="light-content" backgroundColor="#4A90E2" />
-        <SafeAreaView style={styles.container} edges={['top']}>
-          <AuthHeader />
-          <View style={styles.panel}>
-            <Text style={styles.title}>
-              {t('auth.welcome_back', { name: existingUser.firstName })}
-            </Text>
-            <Text style={styles.subtitle}>
-              {t('auth.account_saved')}
-            </Text>
-            <TouchableOpacity style={styles.primaryBtn} onPress={login}>
-              <Text style={styles.primaryBtnText}>{t('auth.continue')}</Text>
-            </TouchableOpacity>
-            <TouchableOpacity
-              style={styles.secondaryBtn}
-              onPress={() => navigation.navigate('Register')}>
-              <Text style={styles.secondaryBtnText}>{t('auth.create_new')}</Text>
-            </TouchableOpacity>
-          </View>
-        </SafeAreaView>
-      </>
-    );
-  }
+  const canSubmit = phone.trim().length > 0 && password.length > 0 && !isSubmitting;
+
+  const submit = async () => {
+    if (!canSubmit) return;
+    try {
+      await login(phone.trim(), password);
+    } catch (err: any) {
+      Alert.alert(t('common.error'), err?.message || t('auth.login_error'));
+    }
+  };
 
   return (
     <>
       <StatusBar barStyle="light-content" backgroundColor="#4A90E2" />
       <SafeAreaView style={styles.container} edges={['top']}>
-        <AuthHeader />
-        <View style={styles.panel}>
-          <Text style={styles.title}>{t('auth.welcome')}</Text>
-          <Text style={styles.subtitle}>
-            {t('auth.welcome_subtitle')}
-          </Text>
-          <TouchableOpacity
-            style={styles.primaryBtn}
-            onPress={() => navigation.navigate('Register')}>
-            <Text style={styles.primaryBtnText}>{t('auth.register')}</Text>
-          </TouchableOpacity>
-        </View>
+        <KeyboardAvoidingView
+          style={styles.container}
+          behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
+          <ScrollView
+            contentContainerStyle={styles.scrollContent}
+            keyboardShouldPersistTaps="handled"
+            showsVerticalScrollIndicator={false}>
+            <AuthHeader />
+            <View style={styles.panel}>
+              <Text style={styles.title}>{t('auth.login_title')}</Text>
+              <Text style={styles.subtitle}>{t('auth.login_subtitle')}</Text>
+
+              <TextInput
+                style={styles.inputField}
+                placeholder={t('auth.phone_placeholder')}
+                placeholderTextColor="#AAA"
+                value={phone}
+                onChangeText={setPhone}
+                keyboardType="phone-pad"
+                autoCapitalize="none"
+              />
+              <TextInput
+                style={styles.inputField}
+                placeholder={t('auth.password_placeholder')}
+                placeholderTextColor="#AAA"
+                value={password}
+                onChangeText={setPassword}
+                secureTextEntry
+                autoCapitalize="none"
+              />
+
+              <TouchableOpacity
+                style={[styles.primaryBtn, !canSubmit && styles.primaryBtnDisabled]}
+                onPress={submit}
+                disabled={!canSubmit}>
+                {isSubmitting ? (
+                  <ActivityIndicator color="#FFFFFF" />
+                ) : (
+                  <Text style={styles.primaryBtnText}>{t('auth.login_button')}</Text>
+                )}
+              </TouchableOpacity>
+
+              <View style={styles.footerRow}>
+                <Text style={styles.footerText}>{t('auth.no_account')} </Text>
+                <TouchableOpacity onPress={() => navigation.navigate('Register')}>
+                  <Text style={styles.footerLink}>{t('auth.go_to_register')}</Text>
+                </TouchableOpacity>
+              </View>
+            </View>
+          </ScrollView>
+        </KeyboardAvoidingView>
       </SafeAreaView>
     </>
   );
@@ -74,6 +103,9 @@ const styles = StyleSheet.create({
     flex: 1,
     backgroundColor: '#4A90E2',
   },
+  scrollContent: {
+    flexGrow: 1,
+  },
   panel: {
     flex: 1,
     backgroundColor: '#FFFFFF',
@@ -81,42 +113,65 @@ const styles = StyleSheet.create({
     borderTopRightRadius: 24,
     paddingHorizontal: 24,
     paddingTop: 40,
-    alignItems: 'center',
+    paddingBottom: 24,
   },
   title: {
     fontSize: 26,
     fontWeight: '700',
     color: '#1A1A1A',
-    marginBottom: 12,
+    marginBottom: 8,
+    textAlign: 'center',
   },
   subtitle: {
-    fontSize: 15,
+    fontSize: 14,
     color: '#666',
     textAlign: 'center',
-    lineHeight: 22,
-    marginBottom: 40,
+    lineHeight: 20,
+    marginBottom: 32,
     paddingHorizontal: 8,
+  },
+  inputField: {
+    backgroundColor: '#F5F5F5',
+    borderRadius: 12,
+    borderWidth: 1,
+    borderColor: '#E0E0E0',
+    paddingHorizontal: 14,
+    paddingVertical: 14,
+    fontSize: 16,
+    color: '#1A1A1A',
+    marginBottom: 16,
+    minHeight: 52,
   },
   primaryBtn: {
     backgroundColor: '#4A90E2',
     borderRadius: 12,
     paddingVertical: 16,
-    paddingHorizontal: 48,
     alignItems: 'center',
-    marginBottom: 12,
+    justifyContent: 'center',
+    marginTop: 8,
+    minHeight: 52,
+  },
+  primaryBtnDisabled: {
+    opacity: 0.5,
   },
   primaryBtnText: {
     fontSize: 16,
     fontWeight: '600',
     color: '#FFFFFF',
   },
-  secondaryBtn: {
-    paddingVertical: 12,
+  footerRow: {
+    flexDirection: 'row',
+    justifyContent: 'center',
+    marginTop: 20,
   },
-  secondaryBtnText: {
+  footerText: {
     fontSize: 14,
-    color: '#999',
-    textDecorationLine: 'underline',
+    color: '#666',
+  },
+  footerLink: {
+    fontSize: 14,
+    color: '#4A90E2',
+    fontWeight: '600',
   },
 });
 

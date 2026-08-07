@@ -44,6 +44,44 @@ export function getFirstUser(): User | null {
   }
 }
 
+/**
+ * Backend'da (auth/register yoki auth/login orqali) allaqachon mavjud
+ * foydalanuvchini local SQLite'ga yozadi. Backend'ning o'z uuid'i ishlatiladi
+ * va enqueueSync CHAQIRILMAYDI — chunki bu record backend'da allaqachon bor.
+ */
+export function createUserFromAuth(
+  uuid: string,
+  firstName: string,
+  familyName: string | null,
+): User {
+  const db = getDb();
+  const createdAt = new Date().toISOString();
+
+  db.executeSync(
+    'INSERT INTO users (firstName, familyName, createdAt, uuid) VALUES (?, ?, ?, ?)',
+    [firstName, familyName ?? '', createdAt, uuid],
+  );
+
+  const result = db.executeSync('SELECT * FROM users ORDER BY id DESC LIMIT 1');
+  return result.rows[0] as unknown as User;
+}
+
+/**
+ * Local SQLite'dagi barcha ma'lumotni (users, transactions, savings) tozalaydi.
+ * enqueueSync CHAQIRILMAYDI — bu boshqa (yoki hech qanday) backend hisobiga
+ * o'tishdan oldin eski qurilma ma'lumotini olib tashlash uchun ishlatiladi.
+ */
+export function wipeLocalData(): void {
+  try {
+    const db = getDb();
+    db.executeSync('DELETE FROM savings');
+    db.executeSync('DELETE FROM transactions');
+    db.executeSync('DELETE FROM users');
+  } catch (err) {
+    console.warn('[Hisobda] wipeLocalData xato:', err);
+  }
+}
+
 export function deleteAllUsers(): void {
   const db = getDb();
 

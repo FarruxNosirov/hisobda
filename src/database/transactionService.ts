@@ -147,6 +147,34 @@ export function getTransactionsByPeriod(
   }
 }
 
+export interface ServerTransaction {
+  uuid: string;
+  type: string;
+  categoryId: string;
+  categoryName: string;
+  amount: number;
+  note: string;
+  date: string;
+  createdAt: string;
+}
+
+/**
+ * Backend'dan tortib olingan tranzaksiyani local SQLite'ga yozadi.
+ * enqueueSync CHAQIRILMAYDI (record backend'da allaqachon bor).
+ * uuid bo'yicha allaqachon mavjud bo'lsa — o'tkazib yuboriladi (idempotent).
+ */
+export function insertTransactionFromServer(userId: number, t: ServerTransaction): void {
+  const db = getDb();
+  const existing = db.executeSync('SELECT id FROM transactions WHERE uuid = ?', [t.uuid]);
+  if (existing.rows && existing.rows.length > 0) return;
+
+  db.executeSync(
+    `INSERT INTO transactions (userId, type, categoryId, categoryName, amount, note, date, createdAt, uuid)
+     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+    [userId, t.type, t.categoryId, t.categoryName, t.amount, t.note ?? '', t.date, t.createdAt, t.uuid],
+  );
+}
+
 export function deleteTransaction(id: number): void {
   const db = getDb();
   const result = db.executeSync('SELECT uuid FROM transactions WHERE id = ?', [id]);

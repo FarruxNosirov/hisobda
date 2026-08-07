@@ -10,6 +10,7 @@ import {
   ScrollView,
   StatusBar,
   Alert,
+  ActivityIndicator,
 } from 'react-native';
 import AuthHeader from '../../components/AuthHeader';
 import { useAuth } from '../../context/AuthContext';
@@ -20,16 +21,36 @@ type RegisterScreenProps = {
   navigation: any;
 };
 
-const RegisterScreen: React.FC<RegisterScreenProps> = () => {
-  const { register } = useAuth();
+const RegisterScreen: React.FC<RegisterScreenProps> = ({ navigation }) => {
+  const { register, isSubmitting } = useAuth();
   const { t } = useTranslation();
   const [firstName, setFirstName] = useState('');
   const [familyName, setFamilyName] = useState('');
+  const [phone, setPhone] = useState('');
+  const [password, setPassword] = useState('');
+  const [confirmPassword, setConfirmPassword] = useState('');
 
-  const submit = () => {
-    if (!firstName.trim() || !familyName.trim()) return;
+  const canSubmit =
+    firstName.trim().length > 0 &&
+    familyName.trim().length > 0 &&
+    phone.trim().length > 0 &&
+    password.length > 0 &&
+    !isSubmitting;
+
+  const submit = async () => {
+    if (!canSubmit) return;
+
+    if (password.length < 6) {
+      Alert.alert(t('common.error'), t('auth.password_too_short'));
+      return;
+    }
+    if (password !== confirmPassword) {
+      Alert.alert(t('common.error'), t('auth.password_mismatch'));
+      return;
+    }
+
     try {
-      register(firstName.trim(), familyName.trim());
+      await register(firstName.trim(), familyName.trim(), phone.trim(), password);
     } catch (err: any) {
       Alert.alert(t('common.error'), err?.message || t('auth.create_error'));
     }
@@ -50,9 +71,8 @@ const RegisterScreen: React.FC<RegisterScreenProps> = () => {
             <AuthHeader />
             <View style={styles.panel}>
               <Text style={styles.title}>{t('auth.register')}</Text>
-              <Text style={styles.hint}>
-                {t('auth.register_hint')}
-              </Text>
+              <Text style={styles.hint}>{t('auth.register_hint')}</Text>
+
               <TextInput
                 style={styles.inputField}
                 placeholder={t('auth.first_name_placeholder')}
@@ -67,15 +87,51 @@ const RegisterScreen: React.FC<RegisterScreenProps> = () => {
                 value={familyName}
                 onChangeText={setFamilyName}
               />
+              <TextInput
+                style={styles.inputField}
+                placeholder={t('auth.phone_placeholder')}
+                placeholderTextColor="#AAA"
+                value={phone}
+                onChangeText={setPhone}
+                keyboardType="phone-pad"
+                autoCapitalize="none"
+              />
+              <TextInput
+                style={styles.inputField}
+                placeholder={t('auth.password_placeholder')}
+                placeholderTextColor="#AAA"
+                value={password}
+                onChangeText={setPassword}
+                secureTextEntry
+                autoCapitalize="none"
+              />
+              <TextInput
+                style={styles.inputField}
+                placeholder={t('auth.confirm_password_placeholder')}
+                placeholderTextColor="#AAA"
+                value={confirmPassword}
+                onChangeText={setConfirmPassword}
+                secureTextEntry
+                autoCapitalize="none"
+              />
+
               <TouchableOpacity
-                style={[
-                  styles.primaryBtn,
-                  (!firstName.trim() || !familyName.trim()) && styles.primaryBtnDisabled,
-                ]}
+                style={[styles.primaryBtn, !canSubmit && styles.primaryBtnDisabled]}
                 onPress={submit}
-                disabled={!firstName.trim() || !familyName.trim()}>
-                <Text style={styles.primaryBtnText}>{t('auth.start')}</Text>
+                disabled={!canSubmit}>
+                {isSubmitting ? (
+                  <ActivityIndicator color="#FFFFFF" />
+                ) : (
+                  <Text style={styles.primaryBtnText}>{t('auth.start')}</Text>
+                )}
               </TouchableOpacity>
+
+              <View style={styles.footerRow}>
+                <Text style={styles.footerText}>{t('auth.have_account')} </Text>
+                <TouchableOpacity onPress={() => navigation.navigate('Login')}>
+                  <Text style={styles.footerLink}>{t('auth.go_to_login')}</Text>
+                </TouchableOpacity>
+              </View>
             </View>
           </ScrollView>
         </KeyboardAvoidingView>
@@ -131,8 +187,9 @@ const styles = StyleSheet.create({
     borderRadius: 12,
     paddingVertical: 16,
     alignItems: 'center',
+    justifyContent: 'center',
     marginTop: 8,
-    marginBottom: 24,
+    minHeight: 52,
   },
   primaryBtnDisabled: {
     opacity: 0.5,
@@ -141,6 +198,21 @@ const styles = StyleSheet.create({
     fontSize: 16,
     fontWeight: '600',
     color: '#FFFFFF',
+  },
+  footerRow: {
+    flexDirection: 'row',
+    justifyContent: 'center',
+    marginTop: 16,
+    marginBottom: 8,
+  },
+  footerText: {
+    fontSize: 14,
+    color: '#666',
+  },
+  footerLink: {
+    fontSize: 14,
+    color: '#4A90E2',
+    fontWeight: '600',
   },
 });
 

@@ -24,15 +24,20 @@ bundle exec pod install
 
 > After adding new native packages, run `bundle exec pod install` in the `ios/` directory.
 
+```bash
+# Backend (separate Node project, see backend/README.md)
+cd backend && npm run dev
+```
+
 ## Architecture Overview
 
-**Hisobda** is a personal expense tracking app. Data is stored locally via SQLite (`@op-engineering/op-sqlite`, database file: `hisobda_v2.db`). A sync queue infrastructure exists for future backend integration but is not yet wired to a live server.
+**Hisobda** is a personal expense tracking app, **offline-first**: every write goes to local SQLite (`@op-engineering/op-sqlite`, database file: `hisobda_v2.db`) immediately, regardless of connectivity. A `backend/` (Express + Prisma + PostgreSQL) provides account auth and sync — when online, queued writes are pushed there; when offline, the app works entirely off local SQLite and catches up once connectivity returns. See `backend/README.md` for the API and deploy notes.
 
 ### Navigation
 
 Three-tier stack rooted in `App.tsx`, which conditionally renders based on `AuthContext.isLoggedIn`:
 
-- **AuthNavigator** (native stack): Login → OTP → Register
+- **AuthNavigator** (native stack): Login ↔ Register (phone + password)
 - **MainNavigator** (native stack): wraps TabNavigator + modal screens (Profile, Language, Savings)
 - **TabNavigator** (bottom tabs): Home | Add (floating FAB — renders AddScreen) | Statistics
 
@@ -59,13 +64,15 @@ All DB logic lives in `src/database/`. `getDb()` in `db.ts` is a singleton that 
 - `sync_queue(id, tableName, recordId, recordUuid, action, payload, status, retryCount, createdAt, syncedAt)`
 
 **Service files:**
-- `userService.ts` — `createUser()`, `getFirstUser()`, `deleteAllUsers()`
-- `transactionService.ts` — `addTransaction()`, `addIncome()`, `getTransactions()`, `getTransactionsByPeriod()`, `getExpensesByPeriod()`, `getIncomeByPeriod()`
-- `savingsService.ts` — `addToSavings()`, `getTotalSavings()`, `getSavingsHistory()`, `getSavingsTransferStatus()`, `autoTransferToSavings()`, `confirmTransferToSavings()`, `manualTransferToSavings()`
+- `userService.ts` — `createUser()` (legacy, no backend), `createUserFromAuth(uuid, firstName, familyName)` (used post-login/register, skips `enqueueSync` since the backend record already exists), `getFirstUser()`, `wipeLocalData()`, `deleteAllUsers()`
+- `transactionService.ts` — `addTransaction()`, `addIncome()`, `getTransactions()`, `getTransactionsByPeriod()`, `getExpensesByPeriod()`, `getIncomeByPeriod()`, `deleteTransaction()`, `insertTransactionFromServer()` (pull-sync, skips `enqueueSync`)
+- `savingsService.ts` — `addToSavings()`, `getTotalSavings()`, `getSavingsHistory()`, `getSavingsTransferStatus()`, `autoTransferToSavings()`, `confirmTransferToSavings()`, `manualTransferToSavings()`, `insertSavingFromServer()` (pull-sync, skips `enqueueSync`)
 - `syncQueueService.ts` — `enqueueSync()`, `getPendingItems()`, `markSynced()`, `markFailed()`, `getPendingCount()`, `clearSyncedItems()`
-- `syncManager.ts` — `configureSyncManager()`, `processQueue()` (no-ops until a backend URL is configured)
+- `syncManager.ts` — `configureSyncManager({ baseUrl, getAuthToken })`, `processQueue()`. Configured in `AuthContext` right after login/register/app-boot with a JWT from `src/services/api.ts`.
 
-Every write (transaction, income, savings) calls `enqueueSync()` immediately after the SQLite insert so the record is queued for eventual backend sync.
+Every write (transaction, income, savings) calls `enqueueSync()` immediately after the SQLite insert so the record is queued for eventual backend sync. `syncManager.processQueue()` maps queue actions to REST calls against `backend/`: `CREATE` → `POST /api/{table}`, `UPDATE` → `PUT /api/{table}/:uuid`, `DELETE` → `DELETE /api/{table}/:uuid`. The backend upserts by `uuid`, so retries/duplicates are safe (idempotent).
+
+**Pull-sync (new device):** on login, if the local SQLite has no user or belongs to a different backend account, `AuthContext.login()` calls `wipeLocalData()` then downloads the full history via `apiGetTransactions()`/`apiGetSavings()` (`src/services/api.ts`) and replays it with `insertTransactionFromServer()`/`insertSavingFromServer()`.
 
 ### Savings Feature
 
@@ -76,7 +83,7 @@ Every write (transaction, income, savings) calls `enqueueSync()` immediately aft
 
 ### Authentication
 
-Local-only: registration writes a user row to SQLite; login reads the first user. No password or session token. Firebase packages are installed but not yet integrated into the auth flow.
+Phone number + password against `backend/` (JWT, 30-day expiry, bcrypt-hashed passwords — see `backend/src/routes/auth.routes.ts`). `src/services/api.ts` handles the token: stored in `AsyncStorage` and cached in-memory (`getCachedToken()`) so `syncManager`'s synchronous `getAuthToken()` can read it without an async hop. `AuthContext` calls the backend on register/login, writes the resulting user into local SQLite via `createUserFromAuth()`, and wires up `configureSyncManager()`. Firebase packages are not used.
 
 ### Internationalization
 

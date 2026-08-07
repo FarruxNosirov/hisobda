@@ -1,0 +1,59 @@
+// Hisobda backend — Prisma schema
+// Native ilovaning SQLite schema'siga mos (userId → local integer id,
+// backend'da esa har bir user/record uuid bilan aniqlanadi)
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider  = "postgresql"
+  url       = env("DATABASE_URL")
+  directUrl = env("DIRECT_URL")
+}
+
+model User {
+  id           String        @id @default(uuid())
+  phone        String        @unique
+  password     String
+  firstName    String
+  familyName   String?
+  transactions Transaction[]
+  savings      Saving[]
+  createdAt    DateTime      @default(now())
+  updatedAt    DateTime      @updatedAt
+}
+
+model Transaction {
+  id           String   @id @default(uuid())
+  // Qurilmada SQLite'da generatsiya qilingan uuid — idempotent sync uchun
+  clientUuid   String
+  type         String   // 'expense' | 'income'
+  categoryId   String
+  categoryName String
+  amount       Float
+  note         String?
+  date         String
+  userId       String
+  user         User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  @@unique([userId, clientUuid])
+  @@index([userId, date])
+}
+
+model Saving {
+  id         String   @id @default(uuid())
+  clientUuid String
+  amount     Float
+  fromMonth  String
+  note       String?
+  userId     String
+  user       User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @updatedAt
+
+  @@unique([userId, clientUuid])
+  @@index([userId, fromMonth])
+}

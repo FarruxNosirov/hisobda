@@ -5,18 +5,69 @@ import React, {
   useCallback,
   useEffect,
 } from 'react';
-import { getFirstUser, createUser, User } from '../database/userService';
+import {
+  getFirstUser,
+  createUserFromAuth,
+  wipeLocalData,
+  User,
+} from '../database/userService';
+import { insertTransactionFromServer } from '../database/transactionService';
+import { insertSavingFromServer } from '../database/savingsService';
+import {
+  apiRegister,
+  apiLogin,
+  apiGetTransactions,
+  apiGetSavings,
+  saveToken,
+  removeToken,
+  loadTokenFromStorage,
+  getCachedToken,
+  BASE_URL,
+} from '../services/api';
+import { configureSyncManager } from '../database/syncManager';
 
 interface AuthContextType {
   isLoggedIn: boolean;
   isLoadingAuth: boolean;
   user: User | null;
-  register: (firstName: string, familyName: string) => void;
-  login: () => void;
+  authError: string | null;
+  isSubmitting: boolean;
+  register: (
+    firstName: string,
+    familyName: string,
+    phone: string,
+    password: string,
+  ) => Promise<void>;
+  login: (phone: string, password: string) => Promise<void>;
   logout: () => void;
 }
 
 const AuthContext = createContext<AuthContextType | null>(null);
+
+function setupSync() {
+  configureSyncManager({
+    baseUrl: `${BASE_URL}/api`,
+    getAuthToken: getCachedToken,
+  });
+}
+
+/** Backend'dagi to'liq tarixni local SQLite'ga tortib oladi (yangi qurilma) */
+async function pullFullHistory(localUserId: number): Promise<void> {
+  try {
+    const [transactions, savings] = await Promise.all([
+      apiGetTransactions(),
+      apiGetSavings(),
+    ]);
+    for (const t of transactions) {
+      insertTransactionFromServer(localUserId, t);
+    }
+    for (const s of savings) {
+      insertSavingFromServer(localUserId, s);
+    }
+  } catch (err) {
+    console.warn('[Hisobda] pullFullHistory xato:', err);
+  }
+}
 
 export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({
   children,
@@ -24,38 +75,96 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({
   const [isLoggedIn, setIsLoggedIn] = useState(false);
   const [isLoadingAuth, setIsLoadingAuth] = useState(true);
   const [user, setUser] = useState<User | null>(null);
+  const [authError, setAuthError] = useState<string | null>(null);
+  const [isSubmitting, setIsSubmitting] = useState(false);
 
   useEffect(() => {
-    try {
-      const existingUser = getFirstUser();
-      if (existingUser) {
-        setUser(existingUser);
-        setIsLoggedIn(true);
+    (async () => {
+      try {
+        const token = await loadTokenFromStorage();
+        const existingUser = getFirstUser();
+        if (token && existingUser) {
+          setUser(existingUser);
+          setIsLoggedIn(true);
+          setupSync();
+        }
+      } catch (err) {
+        console.warn('[Hisobda] Auth tekshirishda xato:', err);
+      } finally {
+        setIsLoadingAuth(false);
       }
-    } catch (err) {
-      console.warn('[Hisobda] SQLite tekshirishda xato:', err);
-    } finally {
-      setIsLoadingAuth(false);
-    }
+    })();
   }, []);
 
-  const register = useCallback((firstName: string, familyName: string) => {
-    const newUser = createUser(firstName, familyName);
-    setUser(newUser);
-    setIsLoggedIn(true);
-  }, []);
+  const register = useCallback(
+    async (firstName: string, familyName: string, phone: string, password: string) => {
+      setAuthError(null);
+      setIsSubmitting(true);
+      try {
+        const { token, user: backendUser } = await apiRegister(
+          phone,
+          password,
+          firstName,
+          familyName,
+        );
+        await saveToken(token);
 
-  // Mavjud userni SQLite dan yuklaydi
-  const login = useCallback(() => {
-    const existingUser = getFirstUser();
-    if (existingUser) {
-      setUser(existingUser);
+        // Eski qurilma ma'lumoti bo'lsa (boshqa hisobdan) tozalab, yangisini yozamiz
+        wipeLocalData();
+        const localUser = createUserFromAuth(
+          backendUser.id,
+          backendUser.firstName,
+          backendUser.familyName,
+        );
+
+        setupSync();
+        setUser(localUser);
+        setIsLoggedIn(true);
+      } catch (err: any) {
+        setAuthError(err?.message || "Ro'yxatdan o'tishda xato yuz berdi");
+        throw err;
+      } finally {
+        setIsSubmitting(false);
+      }
+    },
+    [],
+  );
+
+  const login = useCallback(async (phone: string, password: string) => {
+    setAuthError(null);
+    setIsSubmitting(true);
+    try {
+      const { token, user: backendUser } = await apiLogin(phone, password);
+      await saveToken(token);
+
+      let localUser = getFirstUser();
+
+      // Local ma'lumot yo'q YOKI boshqa hisobga tegishli bo'lsa — qayta tuzamiz
+      if (!localUser || localUser.uuid !== backendUser.id) {
+        wipeLocalData();
+        localUser = createUserFromAuth(
+          backendUser.id,
+          backendUser.firstName,
+          backendUser.familyName,
+        );
+        await pullFullHistory(localUser.id);
+      }
+
+      setupSync();
+      setUser(localUser);
       setIsLoggedIn(true);
+    } catch (err: any) {
+      setAuthError(err?.message || 'Kirishda xato yuz berdi');
+      throw err;
+    } finally {
+      setIsSubmitting(false);
     }
   }, []);
 
-  // Faqat memory state tozalaydi — SQLite dagi ma'lumotlar saqlanadi
+  // Faqat token va memory state tozalanadi — SQLite dagi ma'lumotlar saqlanadi
+  // (boshqa hisobga kirilsa, login() mos kelmagan ma'lumotni avtomatik tozalaydi)
   const logout = useCallback(() => {
+    removeToken();
     setUser(null);
     setIsLoggedIn(false);
   }, []);
@@ -66,6 +175,8 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({
         isLoggedIn,
         isLoadingAuth,
         user,
+        authError,
+        isSubmitting,
         register,
         login,
         logout,
