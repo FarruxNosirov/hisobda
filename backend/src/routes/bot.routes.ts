@@ -9,13 +9,21 @@ const JWT_SECRET = process.env.JWT_SECRET;
 if (!JWT_SECRET) throw new Error('JWT_SECRET environment variable is not set');
 
 const BOT_SECRET = process.env.BOT_SECRET;
-if (!BOT_SECRET) throw new Error('BOT_SECRET environment variable is not set');
+if (!BOT_SECRET) {
+  // Bot — ixtiyoriy integratsiya. Kalit bo'lmasa faqat /api/bot o'chadi,
+  // ilova ishlatadigan asosiy API ishlashda davom etadi.
+  console.warn('[bot] BOT_SECRET o\'rnatilmagan — /api/bot routelari o\'chirilgan');
+}
 
 /**
  * Telegram bot serverini tanish uchun umumiy maxfiy kalit.
  * Bot ishonchli mijoz — u foydalanuvchi nomidan JWT so'raydi.
  */
 function requireBotSecret(req: Request, res: Response, next: NextFunction): void {
+  if (!BOT_SECRET) {
+    res.status(503).json({ message: 'Bot integratsiyasi sozlanmagan' });
+    return;
+  }
   const secret = req.headers['x-bot-secret'];
   if (secret !== BOT_SECRET) {
     res.status(401).json({ message: 'Invalid bot secret' });
