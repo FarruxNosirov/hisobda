@@ -13,6 +13,7 @@ import {
   ActivityIndicator,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
+import { Eye, EyeSlash } from 'phosphor-react-native';
 import AuthHeader from '../../components/AuthHeader';
 import { useAuth } from '../../context/AuthContext';
 import { useTranslation } from 'react-i18next';
@@ -26,6 +27,7 @@ const LoginScreen: React.FC<LoginScreenProps> = ({ navigation }) => {
   const { t } = useTranslation();
   const [phone, setPhone] = useState('');
   const [password, setPassword] = useState('');
+  const [showPassword, setShowPassword] = useState(false);
 
   const canSubmit = phone.trim().length > 0 && password.length > 0 && !isSubmitting;
 
@@ -63,15 +65,27 @@ const LoginScreen: React.FC<LoginScreenProps> = ({ navigation }) => {
                 keyboardType="phone-pad"
                 autoCapitalize="none"
               />
-              <TextInput
-                style={styles.inputField}
-                placeholder={t('auth.password_placeholder')}
-                placeholderTextColor="#AAA"
-                value={password}
-                onChangeText={setPassword}
-                secureTextEntry
-                autoCapitalize="none"
-              />
+              <View style={styles.passwordRow}>
+                <TextInput
+                  style={styles.passwordInput}
+                  placeholder={t('auth.password_placeholder')}
+                  placeholderTextColor="#AAA"
+                  value={password}
+                  onChangeText={setPassword}
+                  secureTextEntry={!showPassword}
+                  autoCapitalize="none"
+                />
+                <TouchableOpacity
+                  style={styles.eyeButton}
+                  onPress={() => setShowPassword(v => !v)}
+                  hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}>
+                  {showPassword ? (
+                    <EyeSlash size={22} color="#888" />
+                  ) : (
+                    <Eye size={22} color="#888" />
+                  )}
+                </TouchableOpacity>
+              </View>
 
               <TouchableOpacity
                 style={[styles.primaryBtn, !canSubmit && styles.primaryBtnDisabled]}
@@ -141,6 +155,27 @@ const styles = StyleSheet.create({
     color: '#1A1A1A',
     marginBottom: 16,
     minHeight: 52,
+  },
+  passwordRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    backgroundColor: '#F5F5F5',
+    borderRadius: 12,
+    borderWidth: 1,
+    borderColor: '#E0E0E0',
+    marginBottom: 16,
+    minHeight: 52,
+    paddingRight: 12,
+  },
+  passwordInput: {
+    flex: 1,
+    paddingHorizontal: 14,
+    paddingVertical: 14,
+    fontSize: 16,
+    color: '#1A1A1A',
+  },
+  eyeButton: {
+    paddingHorizontal: 4,
   },
   primaryBtn: {
     backgroundColor: '#4A90E2',

@@ -12,10 +12,12 @@ import {
   Alert,
   ActivityIndicator,
 } from 'react-native';
+import { Eye, EyeSlash } from 'phosphor-react-native';
 import AuthHeader from '../../components/AuthHeader';
 import { useAuth } from '../../context/AuthContext';
 import { useTranslation } from 'react-i18next';
 import { SafeAreaView } from 'react-native-safe-area-context';
+import { splitFullName } from '../../utils/nameHelpers';
 
 type RegisterScreenProps = {
   navigation: any;
@@ -24,15 +26,13 @@ type RegisterScreenProps = {
 const RegisterScreen: React.FC<RegisterScreenProps> = ({ navigation }) => {
   const { register, isSubmitting } = useAuth();
   const { t } = useTranslation();
-  const [firstName, setFirstName] = useState('');
-  const [familyName, setFamilyName] = useState('');
+  const [fullName, setFullName] = useState('');
   const [phone, setPhone] = useState('');
   const [password, setPassword] = useState('');
-  const [confirmPassword, setConfirmPassword] = useState('');
+  const [showPassword, setShowPassword] = useState(false);
 
   const canSubmit =
-    firstName.trim().length > 0 &&
-    familyName.trim().length > 0 &&
+    fullName.trim().length > 0 &&
     phone.trim().length > 0 &&
     password.length > 0 &&
     !isSubmitting;
@@ -44,13 +44,10 @@ const RegisterScreen: React.FC<RegisterScreenProps> = ({ navigation }) => {
       Alert.alert(t('common.error'), t('auth.password_too_short'));
       return;
     }
-    if (password !== confirmPassword) {
-      Alert.alert(t('common.error'), t('auth.password_mismatch'));
-      return;
-    }
 
+    const { firstName, familyName } = splitFullName(fullName);
     try {
-      await register(firstName.trim(), familyName.trim(), phone.trim(), password);
+      await register(firstName, familyName, phone.trim(), password);
     } catch (err: any) {
       Alert.alert(t('common.error'), err?.message || t('auth.create_error'));
     }
@@ -75,17 +72,11 @@ const RegisterScreen: React.FC<RegisterScreenProps> = ({ navigation }) => {
 
               <TextInput
                 style={styles.inputField}
-                placeholder={t('auth.first_name_placeholder')}
+                placeholder={t('auth.full_name_placeholder')}
                 placeholderTextColor="#AAA"
-                value={firstName}
-                onChangeText={setFirstName}
-              />
-              <TextInput
-                style={styles.inputField}
-                placeholder={t('auth.last_name_placeholder')}
-                placeholderTextColor="#AAA"
-                value={familyName}
-                onChangeText={setFamilyName}
+                value={fullName}
+                onChangeText={setFullName}
+                autoCapitalize="words"
               />
               <TextInput
                 style={styles.inputField}
@@ -96,24 +87,28 @@ const RegisterScreen: React.FC<RegisterScreenProps> = ({ navigation }) => {
                 keyboardType="phone-pad"
                 autoCapitalize="none"
               />
-              <TextInput
-                style={styles.inputField}
-                placeholder={t('auth.password_placeholder')}
-                placeholderTextColor="#AAA"
-                value={password}
-                onChangeText={setPassword}
-                secureTextEntry
-                autoCapitalize="none"
-              />
-              <TextInput
-                style={styles.inputField}
-                placeholder={t('auth.confirm_password_placeholder')}
-                placeholderTextColor="#AAA"
-                value={confirmPassword}
-                onChangeText={setConfirmPassword}
-                secureTextEntry
-                autoCapitalize="none"
-              />
+
+              <View style={styles.passwordRow}>
+                <TextInput
+                  style={styles.passwordInput}
+                  placeholder={t('auth.password_placeholder')}
+                  placeholderTextColor="#AAA"
+                  value={password}
+                  onChangeText={setPassword}
+                  secureTextEntry={!showPassword}
+                  autoCapitalize="none"
+                />
+                <TouchableOpacity
+                  style={styles.eyeButton}
+                  onPress={() => setShowPassword(v => !v)}
+                  hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}>
+                  {showPassword ? (
+                    <EyeSlash size={22} color="#888" />
+                  ) : (
+                    <Eye size={22} color="#888" />
+                  )}
+                </TouchableOpacity>
+              </View>
 
               <TouchableOpacity
                 style={[styles.primaryBtn, !canSubmit && styles.primaryBtnDisabled]}
@@ -169,6 +164,7 @@ const styles = StyleSheet.create({
     fontSize: 14,
     color: '#666',
     marginBottom: 16,
+    textAlign: 'center',
   },
   inputField: {
     backgroundColor: '#F5F5F5',
@@ -181,6 +177,27 @@ const styles = StyleSheet.create({
     color: '#1A1A1A',
     marginBottom: 16,
     minHeight: 52,
+  },
+  passwordRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    backgroundColor: '#F5F5F5',
+    borderRadius: 12,
+    borderWidth: 1,
+    borderColor: '#E0E0E0',
+    marginBottom: 16,
+    minHeight: 52,
+    paddingRight: 12,
+  },
+  passwordInput: {
+    flex: 1,
+    paddingHorizontal: 14,
+    paddingVertical: 14,
+    fontSize: 16,
+    color: '#1A1A1A',
+  },
+  eyeButton: {
+    paddingHorizontal: 4,
   },
   primaryBtn: {
     backgroundColor: '#4A90E2',
