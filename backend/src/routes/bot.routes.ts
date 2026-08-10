@@ -65,6 +65,64 @@ function publicUser(u: {
 }
 
 /**
+ * Bot hisobidagi yozuvlarni ilova hisobiga ko'chiradi, so'ng bo'shab qolgan
+ * bot hisobini o'chiradi va telegramId'ni ilova hisobiga biriktiradi.
+ *
+ * Ilova hisobida shu clientUuid allaqachon bo'lsa, o'sha yozuv ko'chirilmaydi —
+ * @@unique([userId, clientUuid]) buzilmasligi uchun; u bot hisobi bilan birga
+ * o'chib ketadi (nusxasi ilovada saqlanib qoladi).
+ */
+async function mergeBotAccountInto(
+  botUserId: string,
+  appUserId: string,
+  telegramId: string,
+): Promise<void> {
+  await prisma.$transaction(async (tx) => {
+    const [botTxs, botSavings, appTxs, appSavings] = await Promise.all([
+      tx.transaction.findMany({ where: { userId: botUserId } }),
+      tx.saving.findMany({ where: { userId: botUserId } }),
+      tx.transaction.findMany({
+        where: { userId: appUserId },
+        select: { clientUuid: true },
+      }),
+      tx.saving.findMany({
+        where: { userId: appUserId },
+        select: { clientUuid: true },
+      }),
+    ]);
+
+    const appTxUuids = new Set(appTxs.map((t) => t.clientUuid));
+    const appSavingUuids = new Set(appSavings.map((s) => s.clientUuid));
+
+    const movableTxIds = botTxs
+      .filter((t) => !appTxUuids.has(t.clientUuid))
+      .map((t) => t.id);
+    const movableSavingIds = botSavings
+      .filter((s) => !appSavingUuids.has(s.clientUuid))
+      .map((s) => s.id);
+
+    if (movableTxIds.length > 0) {
+      await tx.transaction.updateMany({
+        where: { id: { in: movableTxIds } },
+        data: { userId: appUserId },
+      });
+    }
+    if (movableSavingIds.length > 0) {
+      await tx.saving.updateMany({
+        where: { id: { in: movableSavingIds } },
+        data: { userId: appUserId },
+      });
+    }
+
+    await tx.user.delete({ where: { id: botUserId } });
+    await tx.user.update({
+      where: { id: appUserId },
+      data: { telegramId },
+    });
+  });
+}
+
+/**
  * GET /api/bot/user?telegramId=...
  * Mavjud hisobni qaytaradi. Yaratmaydi — hisob bo'lmasa 404.
  * Bot shu orqali "ro'yxatdan o'tganmi?" ni tekshiradi.
@@ -157,53 +215,7 @@ router.post('/link', requireBotSecret, async (req: Request, res: Response) => {
     const botUser = await prisma.user.findUnique({ where: { telegramId: tgId } });
 
     if (botUser && botUser.id !== appUser.id) {
-      // Bot hisobidagi yozuvlarni ilova hisobiga ko'chiramiz, keyin bo'shini o'chiramiz.
-      // clientUuid ilova hisobida allaqachon bo'lsa — o'sha yozuvni tashlab ketamiz
-      // (@@unique([userId, clientUuid]) buzilmasligi uchun).
-      await prisma.$transaction(async (tx) => {
-        const [botTxs, botSavings, appTxs, appSavings] = await Promise.all([
-          tx.transaction.findMany({ where: { userId: botUser.id } }),
-          tx.saving.findMany({ where: { userId: botUser.id } }),
-          tx.transaction.findMany({
-            where: { userId: appUser.id },
-            select: { clientUuid: true },
-          }),
-          tx.saving.findMany({
-            where: { userId: appUser.id },
-            select: { clientUuid: true },
-          }),
-        ]);
-
-        const appTxUuids = new Set(appTxs.map((t) => t.clientUuid));
-        const appSavingUuids = new Set(appSavings.map((s) => s.clientUuid));
-
-        const movableTxIds = botTxs
-          .filter((t) => !appTxUuids.has(t.clientUuid))
-          .map((t) => t.id);
-        const movableSavingIds = botSavings
-          .filter((s) => !appSavingUuids.has(s.clientUuid))
-          .map((s) => s.id);
-
-        if (movableTxIds.length > 0) {
-          await tx.transaction.updateMany({
-            where: { id: { in: movableTxIds } },
-            data: { userId: appUser.id },
-          });
-        }
-        if (movableSavingIds.length > 0) {
-          await tx.saving.updateMany({
-            where: { id: { in: movableSavingIds } },
-            data: { userId: appUser.id },
-          });
-        }
-
-        // Qolgan dublikatlar bilan birga bot hisobini o'chiramiz (cascade)
-        await tx.user.delete({ where: { id: botUser.id } });
-        await tx.user.update({
-          where: { id: appUser.id },
-          data: { telegramId: tgId },
-        });
-      });
+      await mergeBotAccountInto(botUser.id, appUser.id, tgId);
     } else if (!appUser.telegramId) {
       await prisma.user.update({
         where: { id: appUser.id },
@@ -216,6 +228,86 @@ router.post('/link', requireBotSecret, async (req: Request, res: Response) => {
   } catch (error) {
     console.error(error);
     res.status(500).json({ message: 'Hisobni bog\'lashda xato' });
+  }
+});
+
+/**
+ * POST /api/bot/link-verified-phone
+ *
+ * Telegram "Raqamni ulashish" tugmasi orqali kelgan raqam bilan bog'laydi.
+ * Parol so'ralmaydi: raqamni foydalanuvchi yozmaydi — Telegram yuboradi va
+ * u o'sha raqamni SMS bilan allaqachon tasdiqlagan. Bot o'z tomonida
+ * kontakt yuboruvchining o'ziniki ekanini tekshiradi (contact.user_id).
+ *
+ * Shu raqamli ilova hisobi bo'lmasa — hozirgi bot hisobiga raqam
+ * biriktiriladi (keyin ilovaga parol o'rnatib kirishi mumkin).
+ */
+router.post('/link-verified-phone', requireBotSecret, async (req: Request, res: Response) => {
+  try {
+    const { telegramId, phone } = req.body ?? {};
+    if (!telegramId || !phone) {
+      return res.status(400).json({ message: 'telegramId va phone majburiy' });
+    }
+
+    const tgId = String(telegramId);
+    const normalizedPhone = normalizePhone(phone);
+
+    const [appUser, botUser] = await Promise.all([
+      prisma.user.findUnique({ where: { phone: normalizedPhone } }),
+      prisma.user.findUnique({ where: { telegramId: tgId } }),
+    ]);
+
+    // Raqam allaqachon boshqa Telegram akkauntga biriktirilgan
+    if (appUser?.telegramId && appUser.telegramId !== tgId) {
+      return res
+        .status(409)
+        .json({ message: 'Bu raqamga boshqa Telegram akkaunt ulangan' });
+    }
+
+    // 1) Shu raqamli ilova hisobi yo'q — bot hisobiga raqamni yozamiz
+    if (!appUser) {
+      if (!botUser) {
+        return res.status(404).json({ message: 'Foydalanuvchi topilmadi' });
+      }
+      const updated = await prisma.user.update({
+        where: { id: botUser.id },
+        data: { phone: normalizedPhone },
+      });
+      return res.json({
+        token: issueToken(updated.id),
+        user: publicUser(updated),
+        merged: false,
+      });
+    }
+
+    // 2) Ilova hisobi bor va bu allaqachon o'sha hisob
+    if (botUser && botUser.id === appUser.id) {
+      return res.json({
+        token: issueToken(appUser.id),
+        user: publicUser(appUser),
+        merged: false,
+      });
+    }
+
+    // 3) Ikkita alohida hisob — bot yozuvlarini ilova hisobiga ko'chiramiz
+    if (botUser) {
+      await mergeBotAccountInto(botUser.id, appUser.id, tgId);
+    } else {
+      await prisma.user.update({
+        where: { id: appUser.id },
+        data: { telegramId: tgId },
+      });
+    }
+
+    const merged = await prisma.user.findUnique({ where: { id: appUser.id } });
+    res.json({
+      token: issueToken(appUser.id),
+      user: publicUser(merged!),
+      merged: Boolean(botUser),
+    });
+  } catch (error) {
+    console.error(error);
+    res.status(500).json({ message: "Hisobni bog'lashda xato" });
   }
 });
 
