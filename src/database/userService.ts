@@ -67,6 +67,28 @@ export function createUserFromAuth(
 }
 
 /**
+ * Local SQLite'dagi ism/familiyani yangilaydi.
+ * enqueueSync CHAQIRILMAYDI — profil o'zgarishi backend'ga to'g'ridan-to'g'ri
+ * (`apiUpdateProfile`) yuboriladi, navbat orqali emas.
+ */
+export function updateLocalUserName(
+  id: number,
+  firstName: string,
+  familyName: string,
+): void {
+  try {
+    const db = getDb();
+    db.executeSync('UPDATE users SET firstName = ?, familyName = ? WHERE id = ?', [
+      firstName,
+      familyName,
+      id,
+    ]);
+  } catch (err) {
+    console.warn('[Hisobda] updateLocalUserName xato:', err);
+  }
+}
+
+/**
  * Local SQLite'dagi barcha ma'lumotni (users, transactions, savings) tozalaydi.
  * enqueueSync CHAQIRILMAYDI — bu boshqa (yoki hech qanday) backend hisobiga
  * o'tishdan oldin eski qurilma ma'lumotini olib tashlash uchun ishlatiladi.

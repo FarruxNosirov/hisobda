@@ -8,6 +8,7 @@ import React, {
 import {
   getFirstUser,
   createUserFromAuth,
+  updateLocalUserName,
   wipeLocalData,
   User,
 } from '../database/userService';
@@ -16,6 +17,9 @@ import { insertSavingFromServer } from '../database/savingsService';
 import {
   apiRegister,
   apiLogin,
+  apiUpdateProfile,
+  apiChangePhone,
+  apiChangePassword,
   apiGetTransactions,
   apiGetSavings,
   saveToken,
@@ -40,6 +44,10 @@ interface AuthContextType {
   ) => Promise<void>;
   login: (phone: string, password: string) => Promise<void>;
   logout: () => void;
+  updateProfile: (firstName: string, familyName: string) => Promise<void>;
+  /** Yangilangan raqamni qaytaradi */
+  changePhone: (phone: string, currentPassword: string) => Promise<string | null>;
+  changePassword: (currentPassword: string, newPassword: string) => Promise<void>;
 }
 
 const AuthContext = createContext<AuthContextType | null>(null);
@@ -161,6 +169,33 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({
     }
   }, []);
 
+  const updateProfile = useCallback(
+    async (firstName: string, familyName: string) => {
+      const updated = await apiUpdateProfile(firstName, familyName);
+      setUser(prev => {
+        if (!prev) return prev;
+        updateLocalUserName(prev.id, updated.firstName, updated.familyName ?? '');
+        return { ...prev, firstName: updated.firstName, familyName: updated.familyName ?? '' };
+      });
+    },
+    [],
+  );
+
+  const changePhone = useCallback(
+    async (phone: string, currentPassword: string) => {
+      const updated = await apiChangePhone(phone, currentPassword);
+      return updated.phone;
+    },
+    [],
+  );
+
+  const changePassword = useCallback(
+    async (currentPassword: string, newPassword: string) => {
+      await apiChangePassword(currentPassword, newPassword);
+    },
+    [],
+  );
+
   // Faqat token va memory state tozalanadi — SQLite dagi ma'lumotlar saqlanadi
   // (boshqa hisobga kirilsa, login() mos kelmagan ma'lumotni avtomatik tozalaydi)
   const logout = useCallback(() => {
@@ -180,6 +215,9 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({
         register,
         login,
         logout,
+        updateProfile,
+        changePhone,
+        changePassword,
       }}>
       {children}
     </AuthContext.Provider>

@@ -10,7 +10,8 @@
     "delete": "Удалить",
     "delete_title": "Удалить транзакцию",
     "delete_confirm": "Вы уверены, что хотите удалить эту транзакцию? Это действие нельзя отменить.",
-    "invalid_amount": "Введите сумму больше 0."
+    "invalid_amount": "Введите сумму больше 0.",
+    "success": "Готово"
   },
   "auth": {
     "welcome_back": "Добро пожаловать, {{name}}!",
@@ -118,5 +119,23 @@
     "total": "Всего накоплений",
     "history": "История накоплений",
     "empty": "Накоплений пока нет"
+  },
+  "edit_profile": {
+    "title": "Редактировать профиль",
+    "subtitle": "Имя, телефон, пароль",
+    "name_section": "Имя и фамилия",
+    "phone_section": "Номер телефона",
+    "password_section": "Смена пароля",
+    "current_phone": "Текущий номер",
+    "new_phone": "Новый номер телефона",
+    "current_password": "Текущий пароль",
+    "new_password": "Новый пароль",
+    "change_phone": "Изменить номер",
+    "change_password": "Изменить пароль",
+    "name_required": "Введите имя",
+    "name_saved": "Имя изменено",
+    "phone_saved": "Номер изменён",
+    "password_saved": "Пароль изменён",
+    "save_error": "Ошибка при сохранении"
   }
 }

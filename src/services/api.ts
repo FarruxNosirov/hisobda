@@ -132,6 +132,38 @@ export async function apiGetProfile(): Promise<AuthUser & { createdAt: string }>
   return request('/api/users/profile');
 }
 
+// ─── Profilni tahrirlash ─────────────────────────────────────────────────────
+
+export async function apiUpdateProfile(
+  firstName: string,
+  familyName: string,
+): Promise<AuthUser> {
+  return request<AuthUser>('/api/users/profile', {
+    method: 'PUT',
+    body: JSON.stringify({ firstName, familyName }),
+  });
+}
+
+export async function apiChangePhone(
+  phone: string,
+  currentPassword: string,
+): Promise<AuthUser> {
+  return request<AuthUser>('/api/users/phone', {
+    method: 'PUT',
+    body: JSON.stringify({ phone, currentPassword }),
+  });
+}
+
+export async function apiChangePassword(
+  currentPassword: string,
+  newPassword: string,
+): Promise<{ message: string }> {
+  return request('/api/users/password', {
+    method: 'PUT',
+    body: JSON.stringify({ currentPassword, newPassword }),
+  });
+}
+
 // ─── Pull-sync (yangi qurilmada login qilganda) ──────────────────────────────
 
 export interface ApiTransaction {

@@ -10,7 +10,8 @@
     "delete": "O'chirish",
     "delete_title": "Tranzaksiyani o'chirish",
     "delete_confirm": "Bu tranzaksiyani o'chirmoqchimisiz? Bu amalni qaytarib bo'lmaydi.",
-    "invalid_amount": "0 dan katta summa kiriting."
+    "invalid_amount": "0 dan katta summa kiriting.",
+    "success": "Tayyor"
   },
   "auth": {
     "welcome_back": "Xush kelibsiz, {{name}}!",
@@ -118,5 +119,23 @@
     "total": "Jami sandiq",
     "history": "Sandiq tarixi",
     "empty": "Hali sandiqqa pul o'tkazilmagan"
+  },
+  "edit_profile": {
+    "title": "Profilni tahrirlash",
+    "subtitle": "Ism, telefon, parol",
+    "name_section": "Ism va familiya",
+    "phone_section": "Telefon raqam",
+    "password_section": "Parolni o'zgartirish",
+    "current_phone": "Joriy raqam",
+    "new_phone": "Yangi telefon raqam",
+    "current_password": "Joriy parol",
+    "new_password": "Yangi parol",
+    "change_phone": "Raqamni o'zgartirish",
+    "change_password": "Parolni o'zgartirish",
+    "name_required": "Ismni kiriting",
+    "name_saved": "Ism o'zgartirildi",
+    "phone_saved": "Telefon raqam o'zgartirildi",
+    "password_saved": "Parol o'zgartirildi",
+    "save_error": "Saqlashda xato yuz berdi"
   }
 }

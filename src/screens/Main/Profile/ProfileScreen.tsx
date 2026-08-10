@@ -11,7 +11,7 @@ import {
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useNavigation } from '@react-navigation/native';
-import { CaretLeft, Globe, SignOut } from 'phosphor-react-native';
+import { CaretLeft, Globe, SignOut, UserCircle } from 'phosphor-react-native';
 import { useAuth } from '../../../context/AuthContext';
 import { useTranslation } from 'react-i18next';
 import ProfileAvatar from '../../../components/ProfileAvatar';
@@ -50,6 +50,14 @@ const ProfileScreen: React.FC = () => {
   };
 
   const profileOptions: ProfileOption[] = [
+    {
+      id: 'edit',
+      icon: UserCircle,
+      iconBg: '#EDE7F6',
+      title: t('edit_profile.title'),
+      subtitle: t('edit_profile.subtitle'),
+      onPress: () => navigation.navigate('EditProfile' as never),
+    },
     {
       id: 'language',
       icon: Globe,
