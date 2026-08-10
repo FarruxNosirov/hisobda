@@ -70,7 +70,8 @@ router.post('/login', async (req: Request, res: Response) => {
 
     const normalizedPhone = normalizePhone(phone);
     const user = await prisma.user.findUnique({ where: { phone: normalizedPhone } });
-    if (!user) {
+    // password null bo'lishi mumkin — botdan ochilgan, hali ilovaga ulanmagan hisob
+    if (!user || !user.password) {
       return res.status(400).json({ message: 'Noto\'g\'ri telefon yoki parol' });
     }
 

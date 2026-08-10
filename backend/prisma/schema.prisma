@@ -12,12 +12,21 @@ datasource db {
   directUrl = env("DIRECT_URL")
 }
 
+/// Bitta hisob — ham ilova (phone + password), ham Telegram bot (telegramId)
+/// orqali ishlatiladi. Botdan boshlagan foydalanuvchida phone/password bo'lmaydi
+/// (keyin "ilovaga ulash" orqali qo'shadi); ilovadan boshlaganda telegramId
+/// bo'lmaydi (botda /ulash orqali biriktiriladi).
 model User {
   id           String        @id @default(uuid())
-  phone        String        @unique
-  password     String
+  phone        String?       @unique
+  password     String?
+  telegramId   String?       @unique
+  language     String        @default("uz")
   firstName    String
   familyName   String?
+  /// Telegram kunlik hisoboti (bot uchun; ilova ishlatmaydi)
+  reportEnabled Boolean      @default(false)
+  reportHour    Int          @default(21)
   transactions Transaction[]
   savings      Saving[]
   createdAt    DateTime      @default(now())
