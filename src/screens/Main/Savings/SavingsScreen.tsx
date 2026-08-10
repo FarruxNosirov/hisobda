@@ -4,6 +4,7 @@ import {
   Text,
   StyleSheet,
   ScrollView,
+  RefreshControl,
   StatusBar,
   TouchableOpacity,
   Platform,
@@ -11,6 +12,7 @@ import {
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useNavigation } from '@react-navigation/native';
 import { useFocusEffect } from '@react-navigation/native';
+import { usePullRefresh } from '../../../hooks/usePullRefresh';
 import { useTranslation } from 'react-i18next';
 import { PiggyBank, ArrowLeft, CalendarBlank, ArrowDownLeft } from 'phosphor-react-native';
 import { useAuth } from '../../../context/AuthContext';
@@ -34,6 +36,8 @@ const SavingsScreen: React.FC = () => {
   }, [user]);
 
   useFocusEffect(loadData);
+
+  const { refreshing, onRefresh } = usePullRefresh(loadData);
 
   const formatDate = (iso: string) => {
     const d = new Date(iso);
@@ -75,7 +79,17 @@ const SavingsScreen: React.FC = () => {
         </View>
 
         {/* History */}
-        <ScrollView style={styles.scroll} contentContainerStyle={styles.scrollContent}>
+        <ScrollView
+          style={styles.scroll}
+          contentContainerStyle={styles.scrollContent}
+          refreshControl={
+            <RefreshControl
+              refreshing={refreshing}
+              onRefresh={onRefresh}
+              tintColor="#4A90E2"
+              colors={['#4A90E2']}
+            />
+          }>
           <Text style={styles.sectionTitle}>{t('savings.history')}</Text>
           {history.length === 0 ? (
             <View style={styles.emptyWrap}>

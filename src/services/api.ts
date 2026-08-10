@@ -1,12 +1,9 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 
 /**
- * Backend manzili. Development paytida real qurilmada test qilsangiz
- * kompyuteringizning lokal IP'sini yozing (masalan http://192.168.1.5:5000).
- * Simulatorda http://localhost:5000 ishlaydi.
- * Production'da Railway (yoki boshqa hosting) manzili qo'yiladi.
+ * Backend manzili — Railway'da deploy qilingan (backend/README.md'ga qarang).
  */
-export const BASE_URL = 'http://localhost:5000';
+export const BASE_URL = 'https://sincere-magic-production-2bee.up.railway.app';
 
 const TOKEN_KEY = 'hisobda_auth_token_v1';
 

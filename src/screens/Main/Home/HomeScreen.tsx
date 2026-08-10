@@ -15,6 +15,7 @@ import SummaryCards from '../../../components/SummaryCards';
 import TransactionList from '../../../components/TransactionList';
 import TransactionDetailModal from '../../../components/TransactionDetailModal';
 import { useHomeScreen, Transaction } from './useHomeScreen';
+import { usePullRefresh } from '../../../hooks/usePullRefresh';
 import { useAuth } from '../../../context/AuthContext';
 import { useTranslation } from 'react-i18next';
 import { useNavigation } from '@react-navigation/native';
@@ -43,6 +44,7 @@ const HomeScreen: React.FC = () => {
     reload,
   } = useHomeScreen();
 
+  const { refreshing, onRefresh } = usePullRefresh(reload);
   const { user } = useAuth();
   const { t } = useTranslation();
   const navigation = useNavigation();
@@ -159,6 +161,8 @@ const HomeScreen: React.FC = () => {
         <TransactionList
           transactions={transactions}
           onTransactionPress={setSelectedTransaction}
+          refreshing={refreshing}
+          onRefresh={onRefresh}
         />
       </View>
 

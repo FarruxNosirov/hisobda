@@ -46,16 +46,24 @@ export interface ServerSaving {
 /**
  * Backend'dan tortib olingan sandiq yozuvini local SQLite'ga yozadi.
  * enqueueSync CHAQIRILMAYDI (record backend'da allaqachon bor).
+ *
+ * @returns yangi yozuv qo'shilgan bo'lsa `true`, allaqachon mavjud bo'lsa `false`
  */
-export function insertSavingFromServer(userId: number, s: ServerSaving): void {
-  const db = getDb();
-  const existing = db.executeSync('SELECT id FROM savings WHERE uuid = ?', [s.uuid]);
-  if (existing.rows && existing.rows.length > 0) return;
+export function insertSavingFromServer(userId: number, s: ServerSaving): boolean {
+  try {
+    const db = getDb();
+    const existing = db.executeSync('SELECT id FROM savings WHERE uuid = ?', [s.uuid]);
+    if (existing.rows && existing.rows.length > 0) return false;
 
-  db.executeSync(
-    'INSERT INTO savings (uuid, userId, amount, fromMonth, note, createdAt) VALUES (?, ?, ?, ?, ?, ?)',
-    [s.uuid, userId, s.amount, s.fromMonth, s.note ?? '', s.createdAt],
-  );
+    db.executeSync(
+      'INSERT INTO savings (uuid, userId, amount, fromMonth, note, createdAt) VALUES (?, ?, ?, ?, ?, ?)',
+      [s.uuid, userId, s.amount, s.fromMonth, s.note ?? '', s.createdAt],
+    );
+    return true;
+  } catch (err) {
+    console.warn('[Hisobda] insertSavingFromServer xato:', err);
+    return false;
+  }
 }
 
 export function getSavingsThisMonth(userId: number): number {

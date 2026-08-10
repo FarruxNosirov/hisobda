@@ -1,11 +1,12 @@
 import React from 'react';
 import { useTranslation } from 'react-i18next';
-import { View, StyleSheet, ScrollView, StatusBar, ActivityIndicator, Text, TouchableOpacity, Platform } from 'react-native';
+import { View, StyleSheet, ScrollView, StatusBar, ActivityIndicator, Text, TouchableOpacity, Platform, RefreshControl } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import TotalExpenses from '../../../components/TotalExpenses';
 import PieChartPlaceholder from '../../../components/PieChartPlaceholder';
 import CategoryList from '../../../components/CategoryList';
 import { useStatisticsScreen } from './useStatisticsScreen';
+import { usePullRefresh } from '../../../hooks/usePullRefresh';
 
 const StatisticsScreen: React.FC = () => {
   const insets = useSafeAreaInsets();
@@ -18,7 +19,10 @@ const StatisticsScreen: React.FC = () => {
     totalExpenses,
     categories,
     loading,
+    reload,
   } = useStatisticsScreen();
+
+  const { refreshing, onRefresh } = usePullRefresh(reload);
 
   const topPad = Math.max(insets.top, Platform.OS === 'android' ? 24 : 0);
 
@@ -90,7 +94,17 @@ const StatisticsScreen: React.FC = () => {
           </TouchableOpacity>
         </View>
 
-        <ScrollView style={styles.content} contentContainerStyle={styles.scrollContent}>
+        <ScrollView
+          style={styles.content}
+          contentContainerStyle={styles.scrollContent}
+          refreshControl={
+            <RefreshControl
+              refreshing={refreshing}
+              onRefresh={onRefresh}
+              tintColor="#4A90E2"
+              colors={['#4A90E2']}
+            />
+          }>
           <TotalExpenses amount={totalExpenses} />
           {categories.length > 0 ? (
             <>

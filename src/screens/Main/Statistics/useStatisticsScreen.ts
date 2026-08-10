@@ -102,5 +102,6 @@ export function useStatisticsScreen() {
     totalExpenses: totalAmount,
     categories,
     loading,
+    reload: loadData,
   };
 }

@@ -1,31 +1,38 @@
 import React from 'react';
-import { Text, StyleSheet, ScrollView } from 'react-native';
+import { Text, StyleSheet, ScrollView, RefreshControl } from 'react-native';
 import { useTranslation } from 'react-i18next';
 import TransactionItem from './TransactionItem';
-
-interface Transaction {
-  id: string;
-  category: string;
-  categoryIcon: React.ComponentType<any>;
-  name: string;
-  amount: number;
-  date: string;
-  type?: string;
-  note?: string;
-  rawDate?: string;
-}
+import type { DisplayTransaction as Transaction } from '../types/transaction';
 
 interface TransactionListProps {
   transactions: Transaction[];
   onTransactionPress?: (transaction: Transaction) => void;
+  /** Tortib yangilash — botda qo'shilgan yozuvlarni olib kelish uchun */
+  refreshing?: boolean;
+  onRefresh?: () => void;
 }
 
-const TransactionList: React.FC<TransactionListProps> = ({ transactions, onTransactionPress }) => {
+const TransactionList: React.FC<TransactionListProps> = ({
+  transactions,
+  onTransactionPress,
+  refreshing,
+  onRefresh,
+}) => {
   const { t } = useTranslation();
   return (
     <ScrollView
       style={styles.transactionsContainer}
-      contentContainerStyle={styles.transactionsContent}>
+      contentContainerStyle={styles.transactionsContent}
+      refreshControl={
+        onRefresh ? (
+          <RefreshControl
+            refreshing={!!refreshing}
+            onRefresh={onRefresh}
+            tintColor="#4A90E2"
+            colors={['#4A90E2']}
+          />
+        ) : undefined
+      }>
       <Text style={styles.sectionTitle}>{t('home.recent_transactions')}</Text>
       {transactions.length === 0 ? (
         <Text style={styles.emptyText}>{t('home.no_transactions')}</Text>

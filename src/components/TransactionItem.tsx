@@ -1,18 +1,7 @@
 import React from 'react';
 import { View, Text, StyleSheet, TouchableOpacity } from 'react-native';
 import { formatAmount } from '../utils/moneyHelpers';
-
-interface Transaction {
-  id: string;
-  category: string;
-  categoryIcon: React.ComponentType<any>;
-  name: string;
-  amount: number;
-  date: string;
-  type?: string;
-  note?: string;
-  rawDate?: string;
-}
+import type { DisplayTransaction as Transaction } from '../types/transaction';
 
 interface TransactionItemProps {
   transaction: Transaction;

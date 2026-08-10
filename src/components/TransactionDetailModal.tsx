@@ -11,18 +11,7 @@ import {
 import { useTranslation } from 'react-i18next';
 import { ArrowCircleUp, ArrowCircleDown, X, CalendarBlank, ChatCircleText, Trash } from 'phosphor-react-native';
 import { formatAmount } from '../utils/moneyHelpers';
-
-interface Transaction {
-  id: string;
-  type?: string;
-  name: string;
-  category: string;
-  categoryIcon: React.ComponentType<any>;
-  amount: number;
-  date: string;
-  note?: string;
-  rawDate?: string;
-}
+import type { DisplayTransaction as Transaction } from '../types/transaction';
 
 interface TransactionDetailModalProps {
   transaction: Transaction | null;

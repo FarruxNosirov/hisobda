@@ -6,17 +6,8 @@ import { getCategoryById, getCategoryIcon } from '../../../utils/categoryHelpers
 import { formatTransactionDate, isThisMonth } from '../../../utils/dateHelpers';
 import { getTotalSavings, getSavingsThisMonth, autoTransferToSavings, getSavingsTransferStatus, TransferStatus } from '../../../database/savingsService';
 
-export interface Transaction {
-  id: string;
-  type: string;
-  category: string;
-  categoryIcon: React.ComponentType<any>;
-  name: string;
-  amount: number;
-  date: string;
-  note: string;
-  rawDate: string;
-}
+export type { DisplayTransaction as Transaction } from '../../../types/transaction';
+import type { DisplayTransaction as Transaction } from '../../../types/transaction';
 
 export function useHomeScreen() {
   const { user } = useAuth();

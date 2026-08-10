@@ -161,18 +161,28 @@ export interface ServerTransaction {
 /**
  * Backend'dan tortib olingan tranzaksiyani local SQLite'ga yozadi.
  * enqueueSync CHAQIRILMAYDI (record backend'da allaqachon bor).
- * uuid bo'yicha allaqachon mavjud bo'lsa — o'tkazib yuboriladi (idempotent).
+ *
+ * @returns yangi yozuv qo'shilgan bo'lsa `true`, allaqachon mavjud bo'lsa `false`
  */
-export function insertTransactionFromServer(userId: number, t: ServerTransaction): void {
-  const db = getDb();
-  const existing = db.executeSync('SELECT id FROM transactions WHERE uuid = ?', [t.uuid]);
-  if (existing.rows && existing.rows.length > 0) return;
+export function insertTransactionFromServer(
+  userId: number,
+  t: ServerTransaction,
+): boolean {
+  try {
+    const db = getDb();
+    const existing = db.executeSync('SELECT id FROM transactions WHERE uuid = ?', [t.uuid]);
+    if (existing.rows && existing.rows.length > 0) return false;
 
-  db.executeSync(
-    `INSERT INTO transactions (userId, type, categoryId, categoryName, amount, note, date, createdAt, uuid)
-     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`,
-    [userId, t.type, t.categoryId, t.categoryName, t.amount, t.note ?? '', t.date, t.createdAt, t.uuid],
-  );
+    db.executeSync(
+      `INSERT INTO transactions (userId, type, categoryId, categoryName, amount, note, date, createdAt, uuid)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+      [userId, t.type, t.categoryId, t.categoryName, t.amount, t.note ?? '', t.date, t.createdAt, t.uuid],
+    );
+    return true;
+  } catch (err) {
+    console.warn('[Hisobda] insertTransactionFromServer xato:', err);
+    return false;
+  }
 }
 
 export function deleteTransaction(id: number): void {

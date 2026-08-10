@@ -72,6 +72,28 @@ export function markFailed(id: number): void {
   }
 }
 
+/**
+ * Hali serverga yuborilmagan yozuvlarning uuid'lari.
+ * Pull-sync paytida bularni o'chirib yubormaslik uchun kerak — ular
+ * serverda hali yo'q, lekin yo'qolishi mumkin emas.
+ */
+export function getPendingUuids(tableName: string): Set<string> {
+  try {
+    const db = getDb();
+    const result = db.executeSync(
+      "SELECT recordUuid FROM sync_queue WHERE tableName = ? AND status != 'synced'",
+      [tableName],
+    );
+    return new Set(
+      ((result.rows ?? []) as any[]).map((r) => r.recordUuid).filter(Boolean),
+    );
+  } catch (err) {
+    console.warn('[Hisobda] getPendingUuids xato:', err);
+    // Xato bo'lsa hech narsani o'chirmaslik xavfsizroq
+    return new Set();
+  }
+}
+
 export function getPendingCount(): number {
   try {
     const db = getDb();
